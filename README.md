@@ -16,7 +16,7 @@ A **stateless, database-free** Next.js App Router full-stack application for rec
   - **Manual Profile Editor (`CandidateEditForm`):** Edit all 7 candidate sections in memory while keeping `aiAnalysis` and `recruiterCorrections` separate so reanalysis never overwrites manual edits, plus a reset-to-AI action.
   - **Temporary PDF Preview (`ResumePreviewModal`):** Preview and download the in-memory PDF via temporary `URL.createObjectURL` handles that revoke immediately on close/unmount.
 - **`POST /api/resumes/analyze`:**
-  - Stateless server-only `@google/genai` integration (`gemini-3.8-flash` default, configurable via `GEMINI_MODEL`) with Zod output validation, prompt-injection defense, sliding-window IP rate limiting, and `Cache-Control: no-store`.
+  - Stateless server-only `@google/genai` integration (`gemini-3.5-flash-lite` primary with ordered fallbacks `gemini-3.1-flash-lite`, `gemini-3.5-flash`, `gemini-3.8-flash`, configurable via `GEMINI_MODEL`) with Zod output validation, prompt-injection defense, sliding-window IP rate limiting, and `Cache-Control: no-store`.
 - **Security Headers & Verification:**
   - Configured `next.config.ts` with `poweredByHeader: false`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, and `Referrer-Policy: strict-origin-when-cross-origin`.
   - Covered by automated unit, Route Handler, schema, provenance, and edge-case tests (`bun test`).

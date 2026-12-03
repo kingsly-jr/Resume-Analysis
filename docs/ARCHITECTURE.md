@@ -42,7 +42,7 @@ This project is a **stateless, database-free Next.js App Router full-stack appli
 ### Phase 2: Stateless Resume Analysis Flow
 1. Browser sets candidate status to `PROCESSING` via `useCandidateAnalysis` and POSTs `multipart/form-data` PDF to `/api/resumes/analyze`.
 2. Route Handler (`src/app/api/resumes/analyze/route.ts` → `processAnalyzeRequest`) enforces sliding-window IP rate limits (`15` requests / 60s) and re-validates PDF bytes in memory (`Uint8Array`).
-3. `gemini-resume-analyzer.ts` calls `@google/genai` (`gemini-3.8-flash` default, 60s timeout) using `process.env.GEMINI_API_KEY` with structured `responseSchema` and untrusted-input system instructions (no temp files, no server caching, no PII logging).
+3. `gemini-resume-analyzer.ts` calls `@google/genai` (`gemini-3.5-flash-lite` primary with ordered fallbacks `gemini-3.1-flash-lite` → `gemini-3.5-flash` → `gemini-3.8-flash`, 35s per-attempt timeout) using `process.env.GEMINI_API_KEY` with structured `responseSchema` and untrusted-input system instructions (no temp files, no server caching, no PII logging). Fast-fails on `401`/`403` config errors and maps `503` high-demand errors cleanly.
 4. `parseGeminiResumeResponse` validates returned JSON with Zod (`ExtractedCandidateSchema` + `GeminiDiagnosticsSchema`) and the Route Handler returns a sanitized DTO with `Cache-Control: no-store`.
 5. Browser updates the in-memory record with `aiAnalysis` + `aiAnalysisMeta` and sets status to `COMPLETED` (or `FAILED` on error, keeping the in-memory `File` and any prior recruiter edits intact).
 

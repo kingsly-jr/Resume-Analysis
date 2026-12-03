@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
-import { ArrowLeft, Eye, Pencil, RotateCw, Trash2 } from "lucide-react";
+import { AlertCircle, ArrowLeft, Eye, Pencil, RotateCw, Trash2 } from "lucide-react";
 import { useCandidateSession } from "@/context/CandidateSessionContext";
 import { useCandidateAnalysis } from "@/hooks/useCandidateAnalysis";
 import {
@@ -177,6 +177,19 @@ export default function CandidateDetailPage() {
             )}
           </div>
         </div>
+
+        {candidate.analysisStatus === "FAILED" && candidate.analysisError ? (
+          <div
+            role="alert"
+            className="mt-4 flex items-start gap-2 rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800"
+          >
+            <AlertCircle
+              className="mt-0.5 h-3.5 w-3.5 shrink-0"
+              aria-hidden="true"
+            />
+            <span>{candidate.analysisError.message}</span>
+          </div>
+        ) : null}
       </div>
 
       {isEditing ? (

@@ -1,7 +1,10 @@
 import "server-only";
 
 import { GoogleGenAI } from "@google/genai";
-import { DEFAULT_GEMINI_MODEL } from "@/lib/config/ai";
+import {
+  DEFAULT_GEMINI_MODEL,
+  GEMINI_FALLBACK_MODELS,
+} from "@/lib/config/ai";
 
 const PLACEHOLDER_API_KEY = "your_gemini_api_key_here";
 
@@ -23,6 +26,15 @@ export function getGeminiApiKey(): string {
 export function getConfiguredGeminiModel(): string {
   const override = process.env.GEMINI_MODEL?.trim();
   return override && override.length > 0 ? override : DEFAULT_GEMINI_MODEL;
+}
+
+/**
+ * Returns a deduplicated ordered list of Gemini models to try,
+ * starting with any explicit GEMINI_MODEL override followed by verified fallbacks.
+ */
+export function getCandidateGeminiModels(): string[] {
+  const preferred = getConfiguredGeminiModel();
+  return Array.from(new Set([preferred, ...GEMINI_FALLBACK_MODELS]));
 }
 
 export function createGeminiClient(): GoogleGenAI {

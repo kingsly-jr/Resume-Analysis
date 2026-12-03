@@ -1,12 +1,16 @@
 import "server-only";
 
-import { Type, type Schema } from "@google/genai";
-import { GEMINI_REQUEST_TIMEOUT_MS } from "@/lib/config/ai";
+import {
+  Type,
+  type GenerateContentParameters,
+  type Schema,
+} from "@google/genai";
+import { GEMINI_ATTEMPT_TIMEOUT_MS } from "@/lib/config/ai";
 import { parseGeminiResumeResponse } from "@/lib/validation/candidate-schema";
 import {
   GeminiConfigError,
   createGeminiClient,
-  getConfiguredGeminiModel,
+  getCandidateGeminiModels,
 } from "@/services/server/gemini-client";
 import type { ApiErrorCode } from "@/types/api";
 import type { AnalysisMeta, ExtractedCandidateData } from "@/types/candidate";
@@ -294,6 +298,22 @@ function mapProviderError(error: unknown): ResumeAnalysisServerResult {
     };
   }
 
+  if (
+    maybeStatus === 503 ||
+    rawMessage.includes("503") ||
+    rawMessage.includes("unavailable") ||
+    rawMessage.includes("high demand")
+  ) {
+    return {
+      ok: false,
+      status: 503,
+      code: "AI_PROVIDER_ERROR",
+      message:
+        "Gemini AI models are currently experiencing high demand (503). Please retry in a moment.",
+      retryable: true,
+    };
+  }
+
   return {
     ok: false,
     status: 502,
@@ -304,84 +324,151 @@ function mapProviderError(error: unknown): ResumeAnalysisServerResult {
   };
 }
 
+function shouldFallbackToNextModel(error: unknown): boolean {
+  if (error instanceof GeminiConfigError) {
+    return false;
+  }
+  if (error instanceof Error && error.name === "AbortError") {
+    return true;
+  }
+
+  const maybeStatus =
+    typeof error === "object" && error !== null && "status" in error
+      ? Number((error as { status?: unknown }).status)
+      : undefined;
+  const rawMessage =
+    error instanceof Error ? error.message.toLowerCase() : "";
+
+  if (
+    maybeStatus === 401 ||
+    maybeStatus === 403 ||
+    rawMessage.includes("api key") ||
+    rawMessage.includes("unauthorized")
+  ) {
+    return false;
+  }
+
+  return (
+    maybeStatus === 503 ||
+    maybeStatus === 429 ||
+    maybeStatus === 404 ||
+    rawMessage.includes("503") ||
+    rawMessage.includes("unavailable") ||
+    rawMessage.includes("high demand") ||
+    rawMessage.includes("rate limit") ||
+    rawMessage.includes("not found")
+  );
+}
+
+export interface GeminiGenerateContentClient {
+  models: {
+    generateContent: (
+      params: GenerateContentParameters
+    ) => Promise<{ text?: string }>;
+  };
+}
+
+/**
+ * Executes structured PDF extraction across an ordered model list,
+ * falling back on transient 503/429/timeout availability errors while failing fast on auth errors.
+ */
+export async function analyzeResumeWithClient(
+  pdfBytes: Uint8Array,
+  client: GeminiGenerateContentClient,
+  models: string[],
+  attemptTimeoutMs = GEMINI_ATTEMPT_TIMEOUT_MS
+): Promise<ResumeAnalysisServerResult> {
+  const base64Pdf = Buffer.from(pdfBytes).toString("base64");
+  let lastError: unknown = null;
+
+  for (const model of models) {
+    const controller = new AbortController();
+    const timeoutHandle = setTimeout(() => controller.abort(), attemptTimeoutMs);
+
+    try {
+      const response = await client.models.generateContent({
+        model,
+        contents: [
+          {
+            role: "user",
+            parts: [
+              {
+                inlineData: {
+                  mimeType: "application/pdf",
+                  data: base64Pdf,
+                },
+              },
+              {
+                text: "Extract all factual candidate details from the attached PDF resume into the required JSON schema. Do not invent missing information.",
+              },
+            ],
+          },
+        ],
+        config: {
+          systemInstruction: RESUME_SYSTEM_INSTRUCTION,
+          responseMimeType: "application/json",
+          responseSchema: GEMINI_RESPONSE_SCHEMA,
+          temperature: 0.1,
+          abortSignal: controller.signal,
+        },
+      });
+
+      if (!response.text) {
+        return {
+          ok: false,
+          status: 502,
+          code: "AI_INVALID_RESPONSE",
+          message:
+            "AI service returned an empty analysis response. Please retry.",
+          retryable: true,
+        };
+      }
+
+      const validated = parseGeminiResumeResponse(response.text);
+      if (!validated.ok) {
+        return {
+          ok: false,
+          status: 502,
+          code: "AI_INVALID_RESPONSE",
+          message:
+            "AI analysis output did not pass structured validation. Please retry.",
+          retryable: true,
+        };
+      }
+
+      return {
+        ok: true,
+        analysis: validated.data.analysis,
+        meta: {
+          model,
+          analyzedAt: new Date().toISOString(),
+          ...validated.data.meta,
+        },
+      };
+    } catch (error) {
+      lastError = error;
+      if (!shouldFallbackToNextModel(error)) {
+        return mapProviderError(error);
+      }
+    } finally {
+      clearTimeout(timeoutHandle);
+    }
+  }
+
+  return mapProviderError(lastError);
+}
+
 /**
  * Sends PDF bytes purely in memory to Google Gemini and returns schema-validated candidate data.
  */
 export async function analyzeResumePdf(
   pdfBytes: Uint8Array
 ): Promise<ResumeAnalysisServerResult> {
-  const model = getConfiguredGeminiModel();
-  const controller = new AbortController();
-  const timeoutHandle = setTimeout(
-    () => controller.abort(),
-    GEMINI_REQUEST_TIMEOUT_MS
-  );
-
   try {
     const ai = createGeminiClient();
-    const base64Pdf = Buffer.from(pdfBytes).toString("base64");
-
-    const response = await ai.models.generateContent({
-      model,
-      contents: [
-        {
-          role: "user",
-          parts: [
-            {
-              inlineData: {
-                mimeType: "application/pdf",
-                data: base64Pdf,
-              },
-            },
-            {
-              text: "Extract all factual candidate details from the attached PDF resume into the required JSON schema. Do not invent missing information.",
-            },
-          ],
-        },
-      ],
-      config: {
-        systemInstruction: RESUME_SYSTEM_INSTRUCTION,
-        responseMimeType: "application/json",
-        responseSchema: GEMINI_RESPONSE_SCHEMA,
-        temperature: 0.1,
-        abortSignal: controller.signal,
-      },
-    });
-
-    if (!response.text) {
-      return {
-        ok: false,
-        status: 502,
-        code: "AI_INVALID_RESPONSE",
-        message: "AI service returned an empty analysis response. Please retry.",
-        retryable: true,
-      };
-    }
-
-    const validated = parseGeminiResumeResponse(response.text);
-    if (!validated.ok) {
-      return {
-        ok: false,
-        status: 502,
-        code: "AI_INVALID_RESPONSE",
-        message:
-          "AI analysis output did not pass structured validation. Please retry.",
-        retryable: true,
-      };
-    }
-
-    return {
-      ok: true,
-      analysis: validated.data.analysis,
-      meta: {
-        model,
-        analyzedAt: new Date().toISOString(),
-        ...validated.data.meta,
-      },
-    };
+    const models = getCandidateGeminiModels();
+    return await analyzeResumeWithClient(pdfBytes, ai, models);
   } catch (error) {
     return mapProviderError(error);
-  } finally {
-    clearTimeout(timeoutHandle);
   }
 }
