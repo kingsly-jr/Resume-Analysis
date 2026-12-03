@@ -20,7 +20,7 @@ Provide recruiters with a fast, **stateless, database-free** Next.js web applica
 
 - **Security & Privacy:** `GEMINI_API_KEY` never leaves the server; PDFs are validated as untrusted inputs; AI responses are schema-validated; zero PII or resume data is logged, cached, or persisted.
 - **Reliability:** Graceful handling of invalid/scanned PDFs, Gemini rate limits, network failures, and timeouts without corrupting active session records.
-- **Maintainability:** Clear separation between UI (`src/components`), session helpers/context (`src/lib/candidate`, `src/context`), validation (`src/lib/validation`), and server-only AI services (`src/services/server`).
+- **Maintainability:** Clear separation between UI (`src/components`), hooks/context (`src/hooks`, `src/context`), session/merge helpers (`src/lib/candidate`), validation (`src/lib/validation`), Route Handler boundary (`src/lib/server`, `src/app/api`), and server-only AI services (`src/services/server`).
 
 ## 5. Technology Choices & Constraints
 

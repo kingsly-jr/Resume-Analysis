@@ -17,9 +17,13 @@ Related documents: [AGENTS.md](../AGENTS.md) | [ARCHITECTURE.md](./ARCHITECTURE.
 - Enable strict TypeScript (`strict: true`); avoid `any` (use `unknown` and narrow explicitly).
 - Keep concerns strictly separated:
   - `src/types/` — Shared domain & API DTO interfaces.
-  - `src/lib/validation/` — Pure validation functions shared by client & server.
-  - `src/lib/candidate/` — Pure in-memory session state transitions and AI/recruiter profile merging.
+  - `src/lib/config/` — Centralized AI model, timeout, and upload size constants.
+  - `src/lib/validation/` — Pure PDF and Zod schema validation shared by client & server.
+  - `src/lib/candidate/` — Pure in-memory session state transitions and AI/recruiter profile merging (`session-helpers.ts`, `merge-profile.ts`).
+  - `src/lib/server/` — Pure Route Handler request validation/orchestration (`analyze-handler.ts`).
   - `src/context/` — React `useState` session provider (`CandidateSessionContext`).
+  - `src/hooks/` — Shared client orchestration hooks (`useCandidateAnalysis.ts`).
+  - `src/services/client/` — Browser API client (`analyze-resume.ts`).
   - `src/services/server/` — `'server-only'` Gemini SDK integration and rate limiting.
   - `src/components/` — Focused, small UI components.
 
@@ -50,7 +54,7 @@ Before implementing any new feature or fixing any bug:
 4. **Minimal Blast Radius:** List exact files to change and confirm unrelated workflows stay untouched.
 5. **Protect Invariants:** Keep `GEMINI_API_KEY` server-only, zero persistence, dual client+server PDF validation, untrusted-input prompt guards, and separate `aiAnalysis` vs. `recruiterCorrections`.
 6. **Verify:** Run `bun run typecheck`, `bun run lint`, `bun test`, and `bun run build`.
-7. **Git Sync:** Commit and push verified changes to `main` (within `e:\Resume Analysis` only).
+7. **Update Corresponding `.md` Files & Sync Git:** Update all affected documentation (`README.md`, `docs/*`, and `AGENTS.md` when rules change) so documentation accurately matches the implemented features before committing and pushing to `main` (within `e:\Resume Analysis` only).
 
 ---
 

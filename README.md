@@ -6,29 +6,35 @@ A **stateless, database-free** Next.js App Router full-stack application for rec
 
 ---
 
-## Key Features (Across Project Phases)
+## Implemented Features & Routes
 
-- **PDF Selection & Validation (Phase 1):** Drag-and-drop or file picker via the browser File API with client + server validation (`.pdf` extension, MIME type, non-empty check, 10 MB cap, `%PDF-` magic bytes, `%%EOF` marker, and SHA-256 deduplication within the active session).
-- **Stateless In-Memory Session Management (Phase 1):** Temporary React `useState` session state (`CandidateSessionContext`) that clears automatically on refresh/close.
-- **Google Gemini Analysis (Phase 2):** Server-only `@google/genai` extraction with structured JSON schema validation, prompt-injection defense, `Cache-Control: no-store`, status tracking (`PENDING` → `PROCESSING` → `COMPLETED` / `FAILED`), and retry support.
-- **Temporary Candidate Dashboard & Profile Management (Phase 3):** Searchable/filterable active-session dashboard, 9-section candidate profile view, manual editing that preserves AI extraction vs. recruiter corrections separately, temporary Blob URL PDF preview, reanalysis from the in-memory `File`, and candidate/session removal.
+- **`/` (`SessionWorkspace`):**
+  - **PDF Selection & Validation (`ResumeDropzone`):** Drag-and-drop or file picker via the browser File API with client + server validation (`.pdf` extension, MIME type, non-empty check, 10 MB cap, `%PDF-` magic bytes, `%%EOF` marker, and SHA-256 deduplication within the active session).
+  - **Temporary Candidate Dashboard (`CandidateDashboard`):** Displays active-session candidates stored in React `useState` (`CandidateSessionContext`) with live search, status filter (`PENDING`, `PROCESSING`, `COMPLETED`, `FAILED`), confirmation-gated candidate removal, and confirmation-gated session reset.
+- **`/candidates/[id]` (`CandidateDetailPage`):**
+  - **9-Section Profile View (`CandidateProfileView`):** Personal info (with `http`/`https`-only link sanitization), education, work experience, technical skills, projects, achievements, experience summary, resume details, and AI analysis diagnostics/warnings—with `AI Extracted` vs. `Recruiter Edited` provenance labels and original AI comparison toggle.
+  - **Manual Profile Editor (`CandidateEditForm`):** Edit all 7 candidate sections in memory while keeping `aiAnalysis` and `recruiterCorrections` separate so reanalysis never overwrites manual edits, plus a reset-to-AI action.
+  - **Temporary PDF Preview (`ResumePreviewModal`):** Preview and download the in-memory PDF via temporary `URL.createObjectURL` handles that revoke immediately on close/unmount.
+- **`POST /api/resumes/analyze`:**
+  - Stateless server-only `@google/genai` integration (`gemini-3.8-flash` default, configurable via `GEMINI_MODEL`) with Zod output validation, prompt-injection defense, sliding-window IP rate limiting, and `Cache-Control: no-store`.
 
 ---
 
 ## Technology Stack
 
-- **Framework:** Next.js (App Router) + React + TypeScript
-- **Styling:** Tailwind CSS
+- **Framework:** Next.js 16 (App Router) + React 19 + TypeScript 6
+- **Styling:** Tailwind CSS v4
 - **Runtime & Package Manager:** Bun (`bun`, never `npm`)
-- **AI SDK:** `@google/genai` (server-side only, introduced in Phase 2)
-- **State Management:** React `useState` / Context (in-memory only — zero persistence)
+- **AI SDK & Validation:** `@google/genai` (server-only) + `zod`
+- **Icons:** `lucide-react` (minimal functional icons only)
+- **State Management:** React `useState` / Context (`CandidateSessionContext` — in-memory only, zero persistence)
 
 ---
 
 ## Prerequisites
 
 - [Bun](https://bun.sh/) v1.3+ (verified on v1.4.4)
-- A Google Gemini API key from Google AI Studio (required starting Phase 2)
+- A Google Gemini API key from Google AI Studio (`GEMINI_API_KEY` in `.env.local`)
 
 ---
 

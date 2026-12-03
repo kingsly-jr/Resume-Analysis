@@ -31,9 +31,10 @@ Extract without fabricating missing details:
 - **Experience Summary:** total professional experience, relevant experience, fresher vs. experienced classification.
 
 ### Temporary Candidate Management & Corrections (Phase 3)
-- Search by name, email, skills, or filename; filter by `AnalysisStatus`.
-- Preserve `aiAnalysis` and `recruiterCorrections` separately in React state with clear field provenance.
-- Remove individual candidates or clear all session candidates cleanly with proper Blob URL revocation.
+- Search by merged/edited name, email, phone, location, skills, education, work history, or filename; filter by `AnalysisStatus`.
+- Preserve `aiAnalysis` and `recruiterCorrections` separately in React state with `AI Extracted` vs. `Recruiter Edited` provenance and an option to compare or reset manual edits.
+- Preview and download the in-memory PDF via temporary Blob URLs revoked on close/unmount.
+- Remove individual candidates (confirmation-gated) or clear all session candidates cleanly.
 
 ---
 

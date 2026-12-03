@@ -16,9 +16,9 @@ This project is a **stateless, database-free Next.js App Router full-stack appli
 
 ## 2. Server vs. Client Component Responsibilities
 
-- **Server Components (`src/app/layout.tsx`, static shells):** Render layout shell and privacy notices without shipping server secrets.
-- **Client Components (`src/context/`, `src/components/**`):** Manage temporary `useState` session records, file drag-and-drop, search/filtering, profile editing, and temporary `URL.createObjectURL` PDF previews.
-- **Server-Only Modules (`src/services/server/**`):** Marked with `import 'server-only'` so Next.js fails the build immediately if a Client Component ever attempts to import them.
+- **Server Components (`src/app/layout.tsx`, `src/app/page.tsx`):** Render layout shell, privacy notices, and workspace container without shipping server secrets.
+- **Client Components (`src/context/`, `src/hooks/`, `src/components/**`, `src/app/candidates/[id]/page.tsx`):** Manage temporary `useState` session records, shared `useCandidateAnalysis` transitions, file drag-and-drop, dashboard search/filtering, 9-section profile viewing, manual editing, and temporary `URL.createObjectURL` PDF previews.
+- **Server-Only Modules (`src/services/server/**`, `src/app/api/resumes/analyze/route.ts`):** Marked with `import 'server-only'` so Next.js fails the build immediately if a Client Component ever attempts to import them. Pure request validation/dispatch (`src/lib/server/analyze-handler.ts`) is injected into the Route Handler for clean testability.
 
 ---
 
@@ -40,17 +40,25 @@ This project is a **stateless, database-free Next.js App Router full-stack appli
 3. `CandidateSessionContext` checks in-memory records for duplicate `sha256` and stores a `PENDING` `CandidateSessionRecord` in React `useState`.
 
 ### Phase 2: Stateless Resume Analysis Flow
-1. Browser sets candidate status to `PROCESSING` in React state and POSTs `multipart/form-data` PDF to `/api/resumes/analyze`.
-2. Route Handler enforces rate limits and re-validates PDF bytes in memory (`Uint8Array`).
-3. `gemini-resume-analyzer.ts` calls `@google/genai` using `process.env.GEMINI_API_KEY` with structured JSON schema and untrusted-input system instructions (no temp files, no server caching, no PII logging).
-4. Route Handler validates returned JSON with Zod and returns sanitized DTO with `Cache-Control: no-store`.
+1. Browser sets candidate status to `PROCESSING` via `useCandidateAnalysis` and POSTs `multipart/form-data` PDF to `/api/resumes/analyze`.
+2. Route Handler (`src/app/api/resumes/analyze/route.ts` → `processAnalyzeRequest`) enforces sliding-window IP rate limits (`15` requests / 60s) and re-validates PDF bytes in memory (`Uint8Array`).
+3. `gemini-resume-analyzer.ts` calls `@google/genai` (`gemini-3.8-flash` default, 60s timeout) using `process.env.GEMINI_API_KEY` with structured `responseSchema` and untrusted-input system instructions (no temp files, no server caching, no PII logging).
+4. `parseGeminiResumeResponse` validates returned JSON with Zod (`ExtractedCandidateSchema` + `GeminiDiagnosticsSchema`) and the Route Handler returns a sanitized DTO with `Cache-Control: no-store`.
 5. Browser updates the in-memory record with `aiAnalysis` + `aiAnalysisMeta` and sets status to `COMPLETED` (or `FAILED` on error, keeping the in-memory `File` and any prior recruiter edits intact).
+
+### Phase 3: Candidate Dashboard, Provenance Merge & Temporary PDF Preview
+1. `CandidateDashboard` filters active-session records via `filterSessionCandidates` (using `mergeCandidateProfile`) across merged/edited names, contact details, skills, education, work history, and file names.
+2. `/candidates/[id]` reads the candidate from `CandidateSessionContext` (showing a clean session-reset fallback if refreshed or visited directly).
+3. `mergeCandidateProfile` combines `aiAnalysis` and `recruiterCorrections` deterministically (handling intentional `null` clears) and reports `AI` vs. `Recruiter Edited` provenance; `computeCorrectionDiff` computes minimal overrides when saving in `CandidateEditForm`.
+4. `ResumePreviewModal` creates a temporary `URL.createObjectURL` directly on iframe/anchor refs when opened and revokes it via `URL.revokeObjectURL` immediately on close or unmount.
 
 ---
 
 ## 5. Security Boundaries
 
-- `GEMINI_API_KEY` is read strictly on the server from `process.env.GEMINI_API_KEY`.
+- `GEMINI_API_KEY` is read strictly on the server from `process.env.GEMINI_API_KEY` inside `src/services/server/gemini-client.ts`.
 - Server re-validates every uploaded file independently of client checks.
 - Resume content is treated as untrusted input; system prompts instruct Gemini to ignore embedded instructions.
+- `CandidateProfileView` sanitizes extracted LinkedIn/GitHub/Portfolio URLs to allow `http:` and `https:` protocols only.
+- `rate-limiter.ts` enforces sliding-window IP rate limits on `/api/resumes/analyze`.
 - API responses include `Cache-Control: no-store` and expose only safe error codes and user-friendly messages—never keys, PII logs, or stack traces.

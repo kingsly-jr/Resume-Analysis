@@ -23,8 +23,10 @@ Build and maintain a production-quality, **stateless, database-free** Next.js fu
    - **NEVER access, read, modify, or delete any file outside this project folder (`e:\Resume Analysis`) or any repository other than `https://github.com/kingsly-jr/Resume-Analysis.git`.**
    - **Ask explicit user permission before deleting any file even inside `e:\Resume Analysis`.**
 3. **Git Commit & Push Policy:**
-   - After completing and verifying a requested task (respecting active phase approval gates), stage, commit with a clear message, and push to `main` in this repository only.
+   - After completing and verifying a requested task (respecting active phase approval gates), update all corresponding `.md` documentation first, then stage, commit with a clear message, and push to `main` in this repository only.
    - Never force-push, rewrite shared history, or touch any other repository.
+4. **Documentation Sync Rule (Mandatory):**
+   - After implementing any new feature, bug fix, modification, or phase, **always update all corresponding `.md` files** (`README.md`, `docs/PROJECT_OVERVIEW.md`, `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT_GUIDELINES.md`, and `AGENTS.md` when rules or workflows change) so documentation accurately reflects the actual implemented files, routes, types, and behavior before committing and pushing.
 
 ---
 
@@ -75,13 +77,13 @@ Do not alter these decisions without explicit user approval:
 
 Whenever the user requests a **new feature**, reports a **bug/error**, or asks for a **modification**, follow these 7 steps in order before making edits so existing workflows never break:
 
-1. **Reproduce & Pinpoint Layer:** Clarify the exact symptom or requirement and identify which layer(s) are involved (`UI`, `Session Context`, `Client Service`, `Validation`, `Route Handler`, `Server Gemini Service`, `Types`).
+1. **Reproduce & Pinpoint Layer:** Clarify the exact symptom or requirement and identify which layer(s) are involved (`UI`, `Hooks`, `Session Context`, `Client Service`, `Validation`, `Route Handler`, `Server Gemini Service`, `Types`).
 2. **Trace Callers & Dependencies:** Search all usages, imports, shared types, and context consumers across `src/` before editing any file. Map every workflow that depends on the target symbol or schema.
 3. **Verify Contracts & Backward Compatibility:** Check whether TypeScript interfaces, Zod schemas, API DTOs, or `CandidateSessionRecord` shapes change so sibling session workflows never break.
 4. **Define Minimal Blast-Radius File List:** Identify the exact files that must change and verify why unrelated workflows (upload, analysis, dashboard, profile edit, deletion, clear session) remain unaffected.
 5. **Check Critical Invariants:** Confirm `GEMINI_API_KEY` remains server-only, zero persistence mechanisms are introduced, client+server PDF validation stays intact, failed analysis never corrupts existing in-memory candidate data, and reanalysis never overwrites `recruiterCorrections`.
 6. **Apply Targeted Edits & Verify:** Make minimal, clean changes without unrelated refactoring, then run `bun run typecheck`, `bun run lint`, `bun test`, and `bun run build`, and verify both the modified flow and sibling workflows.
-7. **Update Docs & Sync Git:** Update affected documentation in `README.md` / `docs/`, then commit and push to `main` (within this repository only).
+7. **Update Docs & Sync Git:** Update all corresponding `.md` files (`README.md`, `docs/*`, and `AGENTS.md` if applicable) so documentation matches the actual implementation, then stage, commit, and push to `main` (within this repository only).
 
 ---
 
