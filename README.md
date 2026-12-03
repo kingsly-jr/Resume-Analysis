@@ -17,6 +17,9 @@ A **stateless, database-free** Next.js App Router full-stack application for rec
   - **Temporary PDF Preview (`ResumePreviewModal`):** Preview and download the in-memory PDF via temporary `URL.createObjectURL` handles that revoke immediately on close/unmount.
 - **`POST /api/resumes/analyze`:**
   - Stateless server-only `@google/genai` integration (`gemini-3.8-flash` default, configurable via `GEMINI_MODEL`) with Zod output validation, prompt-injection defense, sliding-window IP rate limiting, and `Cache-Control: no-store`.
+- **Security Headers & Verification:**
+  - Configured `next.config.ts` with `poweredByHeader: false`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, and `Referrer-Policy: strict-origin-when-cross-origin`.
+  - Covered by automated unit, Route Handler, schema, provenance, and edge-case tests (`bun test`).
 
 ---
 

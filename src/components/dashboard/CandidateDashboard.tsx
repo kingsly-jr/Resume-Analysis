@@ -29,6 +29,14 @@ export function CandidateDashboard({
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
   const [confirmClearAll, setConfirmClearAll] = useState(false);
 
+  const mergedById = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof mergeCandidateProfile>>();
+    for (const candidate of candidates) {
+      map.set(candidate.id, mergeCandidateProfile(candidate));
+    }
+    return map;
+  }, [candidates]);
+
   const filteredCandidates = useMemo(
     () => filterSessionCandidates(candidates, searchQuery, statusFilter),
     [candidates, searchQuery, statusFilter]
@@ -162,7 +170,8 @@ export function CandidateDashboard({
       ) : (
         <div className="mt-4 divide-y divide-slate-200">
           {filteredCandidates.map((candidate) => {
-            const merged = mergeCandidateProfile(candidate);
+            const merged =
+              mergedById.get(candidate.id) ?? mergeCandidateProfile(candidate);
             const { profile, hasRecruiterEdits } = merged;
             const isProcessing = candidate.analysisStatus === "PROCESSING";
 

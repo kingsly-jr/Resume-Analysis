@@ -58,7 +58,8 @@ Before implementing any new feature or fixing any bug:
 
 ---
 
-## 6. Testing Standards
+## 6. Testing & Performance Standards
 
-- Test runner: `bun test`.
-- Every PDF validation rule, session helper, merge/provenance helper, schema parser, and Route Handler error path must have automated tests.
+- Test runner: `bun test` (unit, schema, provenance, Route Handler, and edge-case tests in `tests/`).
+- Every PDF validation rule, session helper, merge/provenance helper, schema parser, rate-limiter path, and Route Handler error path must have automated tests.
+- Memoize derived session lists and merged candidate summaries (`useMemo` in `CandidateDashboard.tsx`) to avoid unnecessary recomputation on search/filter interactions.

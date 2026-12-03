@@ -61,4 +61,5 @@ This project is a **stateless, database-free Next.js App Router full-stack appli
 - Resume content is treated as untrusted input; system prompts instruct Gemini to ignore embedded instructions.
 - `CandidateProfileView` sanitizes extracted LinkedIn/GitHub/Portfolio URLs to allow `http:` and `https:` protocols only.
 - `rate-limiter.ts` enforces sliding-window IP rate limits on `/api/resumes/analyze`.
+- `next.config.ts` disables `X-Powered-By` (`poweredByHeader: false`) and applies `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN` (supporting same-origin `blob:` PDF preview frames), and `Referrer-Policy: strict-origin-when-cross-origin`.
 - API responses include `Cache-Control: no-store` and expose only safe error codes and user-friendly messages—never keys, PII logs, or stack traces.
