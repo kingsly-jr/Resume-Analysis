@@ -6,6 +6,7 @@ import { useCandidateAnalysis } from "@/hooks/useCandidateAnalysis";
 import type { PdfFileValidationSuccess } from "@/lib/validation/pdf";
 import { ResumeDropzone } from "@/components/upload/ResumeDropzone";
 import { CandidateDashboard } from "@/components/dashboard/CandidateDashboard";
+import { FaqSection } from "@/components/landing/FaqSection";
 
 export function SessionWorkspace() {
   const { candidates, addCandidate, removeCandidate, clearSession } =
@@ -101,6 +102,8 @@ export function SessionWorkspace() {
           onClose={!isEmptySession ? () => setIsUploaderOpen(false) : undefined}
         />
       ) : null}
+
+      {isEmptySession ? <FaqSection /> : null}
 
       {!isEmptySession ? (
         <CandidateDashboard

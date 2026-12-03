@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CandidateSessionProvider } from "@/context/CandidateSessionContext";
-import { SessionPrivacyNotice } from "@/components/layout/SessionPrivacyNotice";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -32,8 +31,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             </header>
 
             <main className="w-full flex-1 px-4 py-6 sm:px-6 lg:px-8">
-              <SessionPrivacyNotice />
-              <div className="mt-6">{children}</div>
+              {children}
             </main>
 
             <footer className="mt-auto border-t border-slate-200 bg-white">
