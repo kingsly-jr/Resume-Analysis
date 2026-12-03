@@ -4,10 +4,58 @@ import type { ReactNode } from "react";
 import { CandidateSessionProvider } from "@/context/CandidateSessionContext";
 import "./globals.css";
 
+const SITE_TITLE = "Zenyne TalentLens — AI Resume Analysis Platform";
+const SITE_DESCRIPTION =
+  "Evaluate candidates faster with AI-powered insight. Upload PDF resumes to extract structured profiles, skills, experience, and education in seconds.";
+const OG_IMAGE_ALT =
+  "Zenyne TalentLens — Resume Analysis Platform. Evaluating candidates with AI-powered insight.";
+
+function resolveMetadataBase(): URL {
+  if (process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL) {
+    return new URL(`https://${process.env.VERCEL_URL}`);
+  }
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    return new URL(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
+  }
+  if (process.env.VERCEL_URL) {
+    return new URL(`https://${process.env.VERCEL_URL}`);
+  }
+  return new URL("https://talentlens-coral.vercel.app");
+}
+
 export const metadata: Metadata = {
-  title: "Zenyne TalentLens — AI Resume Analysis & Candidate Management",
-  description:
-    "Stateless Next.js application for validating PDF resumes, extracting structured candidate data with Google Gemini, and managing temporary session profiles.",
+  metadataBase: resolveMetadataBase(),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  openGraph: {
+    type: "website",
+    siteName: "Zenyne TalentLens",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    url: "/",
+    images: [
+      {
+        url: "/og-image.jpg",
+        width: 1024,
+        height: 571,
+        alt: OG_IMAGE_ALT,
+        type: "image/jpeg",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: [
+      {
+        url: "/og-image.jpg",
+        width: 1024,
+        height: 571,
+        alt: OG_IMAGE_ALT,
+      },
+    ],
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

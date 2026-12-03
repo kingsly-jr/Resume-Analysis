@@ -16,7 +16,7 @@ This project is a **stateless, database-free Next.js App Router full-stack appli
 
 ## 2. Server vs. Client Component Responsibilities
 
-- **Server Components (`src/app/layout.tsx`, `src/app/page.tsx`):** Render full-width header (`Zenyne TalentLens`), workspace container, and bottom footer (`© 2026 Zenutils. All rights reserved.` / `A Zenyne Labs product`) without shipping server secrets.
+- **Server Components (`src/app/layout.tsx`, `src/app/page.tsx`):** Render SEO/Open Graph/Twitter metadata (`public/og-image.jpg`), full-width header (`Zenyne TalentLens`), workspace container, and bottom footer (`© 2026 Zenutils. All rights reserved.` / `A Zenyne Labs product`) without shipping server secrets.
 - **Client Components (`src/context/`, `src/hooks/`, `src/components/**`, `src/app/candidates/[id]/page.tsx`):** Manage temporary `useState` session records, shared `useCandidateAnalysis` transitions, centered (`max-w-2xl`) Arc-style file drag-and-drop/paste (`ResumeDropzone`) paired with the two-row hero and 6-item Arc FAQ accordion (`FaqSection`) when empty, auto-collapsing uploader toggle + `+` (`"Add more"`) action, `CircularBars` loading progress (`src/components/ui/CircularBars.tsx`), full-width dashboard search/filtering, 9-section profile viewing, manual editing, and temporary `URL.createObjectURL` PDF previews.
 - **Server-Only Modules (`src/services/server/**`, `src/app/api/resumes/analyze/route.ts`):** Marked with `import 'server-only'` so Next.js fails the build immediately if a Client Component ever attempts to import them. Pure request validation/dispatch (`src/lib/server/analyze-handler.ts`) is injected into the Route Handler for clean testability.
 
