@@ -9,16 +9,20 @@ import {
   type PdfFileValidationSuccess,
 } from "@/lib/validation/pdf";
 
+interface StageResult {
+  ok: boolean;
+  errorMessage?: string;
+}
+
 interface ResumeDropzoneProps {
-  onStageCandidate: (validated: PdfFileValidationSuccess) => {
-    ok: boolean;
-    errorMessage?: string;
-  };
+  onAnalyzeCandidate: (validated: PdfFileValidationSuccess) => StageResult;
+  onQueueCandidate: (validated: PdfFileValidationSuccess) => StageResult;
   isSubmitting?: boolean;
 }
 
 export function ResumeDropzone({
-  onStageCandidate,
+  onAnalyzeCandidate,
+  onQueueCandidate,
   isSubmitting = false,
 }: ResumeDropzoneProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -90,12 +94,16 @@ export function ResumeDropzone({
     }
   };
 
-  const handleAddToSession = () => {
+  const handleAction = (mode: "analyze" | "queue") => {
     if (!selectedFile) {
       return;
     }
     setErrorMessage(null);
-    const result = onStageCandidate(selectedFile);
+    const result =
+      mode === "analyze"
+        ? onAnalyzeCandidate(selectedFile)
+        : onQueueCandidate(selectedFile);
+
     if (!result.ok) {
       setErrorMessage(
         result.errorMessage ?? "Unable to add resume to current session."
@@ -104,7 +112,9 @@ export function ResumeDropzone({
     }
 
     setSuccessMessage(
-      `Added "${selectedFile.fileName}" to temporary session queue.`
+      mode === "analyze"
+        ? `Started AI analysis for "${selectedFile.fileName}".`
+        : `Queued "${selectedFile.fileName}" in temporary session.`
     );
     setSelectedFile(null);
   };
@@ -125,7 +135,8 @@ export function ResumeDropzone({
         </h1>
         <p className="mt-1 text-sm text-slate-600">
           Select or drag and drop a PDF resume (max {MAX_PDF_SIZE_LABEL}). Files
-          are validated locally and kept in temporary session memory only.
+          are validated locally and sent to Google Gemini only when you request
+          analysis.
         </p>
       </div>
 
@@ -208,7 +219,7 @@ export function ResumeDropzone({
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={handleClearSelection}
@@ -220,11 +231,19 @@ export function ResumeDropzone({
               </button>
               <button
                 type="button"
-                onClick={handleAddToSession}
+                onClick={() => handleAction("queue")}
+                disabled={busy}
+                className="inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-50"
+              >
+                Queue Only
+              </button>
+              <button
+                type="button"
+                onClick={() => handleAction("analyze")}
                 disabled={busy}
                 className="inline-flex items-center rounded-md bg-slate-900 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50"
               >
-                {isSubmitting ? "Processing..." : "Add to Session"}
+                {isSubmitting ? "Analyzing..." : "Analyze Resume"}
               </button>
             </div>
           </div>
