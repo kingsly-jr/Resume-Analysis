@@ -1,0 +1,60 @@
+# Development Guidelines
+
+Related documents: [AGENTS.md](../AGENTS.md) | [ARCHITECTURE.md](./ARCHITECTURE.md) | [PRD.md](./PRD.md)
+
+---
+
+## 1. Toolchain & Package Rules
+
+- **Always use `bun` / `bunx`. Never use `npm` or `npx`.**
+- `package.json` scripts invoke local binaries directly via `./node_modules/...`.
+- Inspect `package.json` before adding any package; avoid unnecessary dependencies.
+
+---
+
+## 2. TypeScript & Code Organization
+
+- Enable strict TypeScript (`strict: true`); avoid `any` (use `unknown` and narrow explicitly).
+- Keep concerns strictly separated:
+  - `src/types/` — Shared domain & API DTO interfaces.
+  - `src/lib/validation/` — Pure validation functions shared by client & server.
+  - `src/lib/candidate/` — Pure in-memory session state transitions and AI/recruiter profile merging.
+  - `src/context/` — React `useState` session provider (`CandidateSessionContext`).
+  - `src/services/server/` — `'server-only'` Gemini SDK integration and rate limiting.
+  - `src/components/` — Focused, small UI components.
+
+---
+
+## 3. UI & Icon Restraint
+
+- Keep interfaces clean, readable, and responsive.
+- Use standard functional icons sparingly where they clarify an action (upload, file, warning, remove). Never clutter interfaces with decorative sparkles icons, unnecessary symbols, or excessive pill styling.
+
+---
+
+## 4. Stateless & Memory-Safety Standards
+
+- **Never** import or call `indexedDB`, `localStorage`, `sessionStorage`, or persistence cookies for candidate data.
+- Never log resume contents, extracted candidate PII, or `GEMINI_API_KEY`.
+- Always revoke `URL.createObjectURL` handles when closing previews, removing candidates, or clearing the session.
+- Never silently swallow validation or API errors; surface clear, actionable messages in UI states.
+
+---
+
+## 5. Change-Impact & Regression-Safety Workflow
+
+Before implementing any new feature or fixing any bug:
+1. **Reproduce & Pinpoint Layer:** Identify exact layer(s) impacted.
+2. **Trace Callers & Dependencies:** Search all imports, types, and `CandidateSessionContext` consumers across `src/`.
+3. **Verify Contracts:** Ensure TypeScript types, Zod schemas, API DTOs, and `CandidateSessionRecord` shapes stay consistent.
+4. **Minimal Blast Radius:** List exact files to change and confirm unrelated workflows stay untouched.
+5. **Protect Invariants:** Keep `GEMINI_API_KEY` server-only, zero persistence, dual client+server PDF validation, untrusted-input prompt guards, and separate `aiAnalysis` vs. `recruiterCorrections`.
+6. **Verify:** Run `bun run typecheck`, `bun run lint`, `bun test`, and `bun run build`.
+7. **Git Sync:** Commit and push verified changes to `main` (within `e:\Resume Analysis` only).
+
+---
+
+## 6. Testing Standards
+
+- Test runner: `bun test`.
+- Every PDF validation rule, session helper, merge/provenance helper, schema parser, and Route Handler error path must have automated tests.

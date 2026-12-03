@@ -1,0 +1,31 @@
+# Project Overview
+
+## 1. Objectives
+
+Provide recruiters with a fast, **stateless, database-free** Next.js web application to validate candidate resume PDFs, extract structured candidate information using Google Gemini, and manage temporary candidate profiles strictly in browser memory during an active session.
+
+## 2. Target Users
+
+- Technical and non-technical recruiters reviewing incoming PDF resumes during active screening sessions without storing candidate PII permanently.
+- Hiring coordinators who want structured candidate extraction, manual correction, and temporary session comparison without any database or persistent client storage.
+
+## 3. Functional Scope
+
+1. **Resume Selection & Validation:** File picker and drag-and-drop via the browser File API with client and server validation (magic bytes, EOF marker, file size cap, SHA-256 in-session deduplication).
+2. **AI Resume Analysis:** Stateless server-side Gemini integration via `@google/genai` extracting personal details, education, work experience, technical skills, projects, achievements, and experience summary.
+3. **Temporary Session Management:** React `useState` session state holding candidate profiles, AI extractions, recruiter edits, statuses, and in-memory `File` references—wiped cleanly on refresh, tab close, or manual clear.
+4. **Candidate Operations (Active Session):** Searchable dashboard, detailed 9-section profile view, manual editing with provenance tracking, temporary Blob URL PDF preview, reanalysis, and removal.
+
+## 4. Non-Functional Requirements
+
+- **Security & Privacy:** `GEMINI_API_KEY` never leaves the server; PDFs are validated as untrusted inputs; AI responses are schema-validated; zero PII or resume data is logged, cached, or persisted.
+- **Reliability:** Graceful handling of invalid/scanned PDFs, Gemini rate limits, network failures, and timeouts without corrupting active session records.
+- **Maintainability:** Clear separation between UI (`src/components`), session helpers/context (`src/lib/candidate`, `src/context`), validation (`src/lib/validation`), and server-only AI services (`src/services/server`).
+
+## 5. Technology Choices & Constraints
+
+- **Next.js App Router + TypeScript + Tailwind CSS + Bun** (`bun` only, never `npm`).
+- **Google Gemini (`@google/genai`)** via stateless Next.js Route Handler API boundary.
+- **React `useState` (Memory-Only)** — **no database, no IndexedDB, no `localStorage`/`sessionStorage`, no candidate cookies, no ORM, no separate backend**.
+
+See [ARCHITECTURE.md](./ARCHITECTURE.md) and [PRD.md](./PRD.md) for detailed specifications.

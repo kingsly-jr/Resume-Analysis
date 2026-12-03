@@ -1,0 +1,102 @@
+# AI Resume Analysis & Candidate Management System
+
+A **stateless, database-free** Next.js App Router full-stack application for recruiters to validate and upload candidate PDF resumes, analyze them securely with Google Gemini (`@google/genai`), and manage temporary candidate profiles in browser memory (`React useState`) during an active session.
+
+> **Architecture Note:** There is **no database, no IndexedDB, no `localStorage`/`sessionStorage`, and no separate backend server**. Next.js Route Handlers act solely as a stateless server-side API boundary for Google Gemini requests, while candidate profiles and `File` references exist only in temporary application memory and clear automatically when you refresh or close the browser.
+
+---
+
+## Key Features (Across Project Phases)
+
+- **PDF Selection & Validation (Phase 1):** Drag-and-drop or file picker via the browser File API with client + server validation (`.pdf` extension, MIME type, non-empty check, 10 MB cap, `%PDF-` magic bytes, `%%EOF` marker, and SHA-256 deduplication within the active session).
+- **Stateless In-Memory Session Management (Phase 1):** Temporary React `useState` session state (`CandidateSessionContext`) that clears automatically on refresh/close.
+- **Google Gemini Analysis (Phase 2):** Server-only `@google/genai` extraction with structured JSON schema validation, prompt-injection defense, `Cache-Control: no-store`, status tracking (`PENDING` → `PROCESSING` → `COMPLETED` / `FAILED`), and retry support.
+- **Temporary Candidate Dashboard & Profile Management (Phase 3):** Searchable/filterable active-session dashboard, 9-section candidate profile view, manual editing that preserves AI extraction vs. recruiter corrections separately, temporary Blob URL PDF preview, reanalysis from the in-memory `File`, and candidate/session removal.
+
+---
+
+## Technology Stack
+
+- **Framework:** Next.js (App Router) + React + TypeScript
+- **Styling:** Tailwind CSS
+- **Runtime & Package Manager:** Bun (`bun`, never `npm`)
+- **AI SDK:** `@google/genai` (server-side only, introduced in Phase 2)
+- **State Management:** React `useState` / Context (in-memory only — zero persistence)
+
+---
+
+## Prerequisites
+
+- [Bun](https://bun.sh/) v1.3+ (verified on v1.4.4)
+- A Google Gemini API key from Google AI Studio (required starting Phase 2)
+
+---
+
+## Installation & Setup
+
+1. Install dependencies using Bun:
+   ```bash
+   bun install
+   ```
+2. Configure environment variables:
+   ```bash
+   cp .env.example .env.local
+   ```
+   Edit `.env.local` and set your server-side API key:
+   ```env
+   GEMINI_API_KEY=your_actual_gemini_api_key
+   ```
+   Never commit `.env.local` or expose `GEMINI_API_KEY` with a `NEXT_PUBLIC_` prefix.
+
+---
+
+## Development, Test & Build Commands
+
+Always run project scripts with **Bun**:
+
+```bash
+# Start local development server
+bun run dev
+
+# Run TypeScript type check
+bun run typecheck
+
+# Run ESLint
+bun run lint
+
+# Run unit & integration tests
+bun test
+
+# Build for production
+bun run build
+
+# Start production server
+bun run start
+```
+
+---
+
+## Data Lifecycle & Privacy Notice
+
+- **Stateless Memory-Only Session:** Candidate profiles, extracted AI details, manual edits, and selected `File` references exist **only in temporary React application memory** for your current session. Refreshing or closing the browser clears all candidate data immediately, and nothing is written to IndexedDB, `localStorage`, `sessionStorage`, cookies, or any database.
+- **Gemini Processing Disclosure:** Uploaded resumes stay in memory until you request AI analysis. When analysis is triggered, the PDF is sent to the stateless Next.js Route Handler (`/api/resumes/analyze`), which securely transmits it to Google Gemini for structured extraction without logging or caching resume data on the server.
+
+---
+
+## Documentation
+
+- [AGENTS.md](./AGENTS.md) — Agent rules, boundaries, and change-impact workflow
+- [docs/PROJECT_OVERVIEW.md](./docs/PROJECT_OVERVIEW.md) — Objectives, scope, and stateless constraints
+- [docs/PRD.md](./docs/PRD.md) — Product & functional requirements
+- [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) — Technical architecture & data flows
+- [docs/DEVELOPMENT_GUIDELINES.md](./docs/DEVELOPMENT_GUIDELINES.md) — Coding, testing, and maintenance standards
+
+---
+
+## Deployment
+
+Deploy on any Next.js-compatible Node/Bun hosting platform (such as Vercel or a self-hosted Next.js server):
+
+1. Set the `GEMINI_API_KEY` environment variable in your hosting provider's server-side secrets.
+2. Build with `bun run build` and start with `bun run start`.
+3. Note serverless request body limits on some hosting providers (for example, 4.5 MB on standard serverless tiers) if deploying large PDF uploads.

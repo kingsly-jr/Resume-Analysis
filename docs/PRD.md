@@ -1,0 +1,56 @@
+# Product Requirements Document (PRD)
+
+Related documents: [PROJECT_OVERVIEW.md](./PROJECT_OVERVIEW.md) | [ARCHITECTURE.md](./ARCHITECTURE.md) | [DEVELOPMENT_GUIDELINES.md](./DEVELOPMENT_GUIDELINES.md)
+
+---
+
+## 1. User Workflows
+
+1. **Select & Validate Resume (Phase 1):** Recruiter selects or drags/drops a PDF resume via the File API → client validates format, magic bytes, EOF marker, and size (<= 10 MB) → recruiter reviews file name/size, can clear/replace it, and adds it to the active in-memory session (`PENDING`).
+2. **Analyze Resume with Gemini (Phase 2):** Recruiter initiates analysis → status updates to `PROCESSING` → PDF is posted to `/api/resumes/analyze` → Gemini extracts structured data → validated JSON is stored in React state (`COMPLETED`) or error details are recorded (`FAILED`) with 1-click retry.
+3. **Manage Session Candidates (Phase 3):** Recruiter searches/filters active-session candidates on the dashboard → opens `/candidates/[id]` → reviews 9 profile sections, previews original PDF via temporary revoked Blob URL, edits fields manually while preserving original AI extraction, reanalyzes from the in-memory `File` without losing manual edits, or removes candidate / clears entire session.
+4. **Session Termination:** Refreshing or closing the browser clears all candidate profiles and `File` references immediately.
+
+---
+
+## 2. Functional Requirements
+
+### Resume Validation
+- Accept `.pdf` files up to **10 MB** (`> 0` bytes).
+- Validate extension, MIME type, `%PDF-` header signature, and `%%EOF` structure on both client and server.
+- Detect duplicate PDF uploads within the active session using SHA-256 content hashes.
+
+### AI Structured Extraction (Phase 2)
+Extract without fabricating missing details:
+- **Personal Information:** full name, email, phone, location, LinkedIn, GitHub, portfolio/website.
+- **Education:** degree, institution, field of study, graduation year/duration, CGPA/GPA/percentage.
+- **Work Experience:** company, job title, duration, start/end dates, responsibilities, achievements, total years estimate.
+- **Technical Skills:** programming languages, frameworks, libraries, databases, developer tools, platforms/technologies.
+- **Projects:** name, description, technologies, responsibilities, achievements.
+- **Achievements:** certifications, awards, publications, recognitions, other.
+- **Experience Summary:** total professional experience, relevant experience, fresher vs. experienced classification.
+
+### Temporary Candidate Management & Corrections (Phase 3)
+- Search by name, email, skills, or filename; filter by `AnalysisStatus`.
+- Preserve `aiAnalysis` and `recruiterCorrections` separately in React state with clear field provenance.
+- Remove individual candidates or clear all session candidates cleanly with proper Blob URL revocation.
+
+---
+
+## 3. Error Scenarios & Handling
+
+- **Invalid/Empty/Corrupted/Oversized PDF:** Rejected immediately with actionable validation message before adding to session or calling AI.
+- **Duplicate PDF in Session:** Prevent silent duplicate session entries; notify recruiter clearly.
+- **Gemini Rate Limit / Network / Timeout / Invalid JSON:** Status set to `FAILED`, original in-memory `File` and prior recruiter edits preserved, retryable error message shown.
+- **Scanned/Unreadable PDF:** Flagged cleanly instead of fabricating candidate details.
+- **Direct Visit After Refresh (`/candidates/[id]`):** Gracefully displays session-cleared notice with navigation back to `/`.
+
+---
+
+## 4. Phase Acceptance Criteria
+
+Acceptance criteria are enforced phase-by-phase per [AGENTS.md](../AGENTS.md):
+- **Phase 1:** Valid PDF selection/drag-drop, invalid rejection, clear/replace, temporary in-memory session list clearing on browser refresh.
+- **Phase 2:** Stateless server-only Gemini analysis, validated structured output, status transitions, zero data loss on failure.
+- **Phase 3:** Full session dashboard, 9-section profile, manual edit preservation across reanalysis, temporary PDF preview, candidate removal & clear session.
+- **Phase 4:** Zero-persistence & security audit, edge-case reliability, performance review, and passing `typecheck`, `lint`, `test`, and `build`.
