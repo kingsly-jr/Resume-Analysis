@@ -190,7 +190,26 @@ describe("In-memory session candidate helpers", () => {
     });
 
     expect(filterSessionCandidates(records, "TypeScript", "ALL")).toHaveLength(1);
+    expect(filterSessionCandidates(records, "+1-555-0100", "ALL")).toHaveLength(1);
     expect(filterSessionCandidates(records, "", "FAILED")).toHaveLength(1);
+
+    records = applyRecruiterCorrections(
+      records,
+      r1.candidate.id,
+      {
+        personalInfo: {
+          fullName: "Robert Builder",
+          email: "alice@example.com",
+          phone: "+1-555-0100",
+          location: "Austin, TX",
+          linkedinUrl: null,
+          githubUrl: null,
+          portfolioUrl: null,
+        },
+      },
+      ["personalInfo.fullName"]
+    );
+    expect(filterSessionCandidates(records, "Robert Builder", "COMPLETED")).toHaveLength(1);
 
     const afterRemove = removeCandidateFromSession(records, r1.candidate.id);
     expect(afterRemove).toHaveLength(1);

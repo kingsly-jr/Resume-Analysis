@@ -42,7 +42,7 @@ interface CandidateSessionContextValue {
   ) => void;
   saveRecruiterCorrections: (
     id: string,
-    corrections: Partial<ExtractedCandidateData>,
+    corrections: Partial<ExtractedCandidateData> | null,
     correctedFields: string[]
   ) => void;
   removeCandidate: (id: string) => void;
@@ -114,7 +114,7 @@ export function CandidateSessionProvider({
   const saveRecruiterCorrections = useCallback(
     (
       id: string,
-      corrections: Partial<ExtractedCandidateData>,
+      corrections: Partial<ExtractedCandidateData> | null,
       correctedFields: string[]
     ) => {
       commitRecords((prev) =>

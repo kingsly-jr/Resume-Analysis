@@ -1,0 +1,360 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { AlertCircle, FileText, RotateCw, Search, X } from "lucide-react";
+import { mergeCandidateProfile } from "@/lib/candidate/merge-profile";
+import { filterSessionCandidates } from "@/lib/candidate/session-helpers";
+import { formatFileSize } from "@/lib/validation/pdf";
+import { StatusBadge } from "@/components/dashboard/StatusBadge";
+import type { AnalysisStatus, CandidateSessionRecord } from "@/types/candidate";
+
+interface CandidateDashboardProps {
+  candidates: CandidateSessionRecord[];
+  onAnalyze: (candidateId: string, file: File) => void;
+  onRemove: (candidateId: string) => void;
+  onClearSession: () => void;
+}
+
+export function CandidateDashboard({
+  candidates,
+  onAnalyze,
+  onRemove,
+  onClearSession,
+}: CandidateDashboardProps) {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<AnalysisStatus | "ALL">(
+    "ALL"
+  );
+  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
+  const [confirmClearAll, setConfirmClearAll] = useState(false);
+
+  const filteredCandidates = useMemo(
+    () => filterSessionCandidates(candidates, searchQuery, statusFilter),
+    [candidates, searchQuery, statusFilter]
+  );
+
+  const hasFilters = searchQuery.trim().length > 0 || statusFilter !== "ALL";
+
+  const resetFilters = () => {
+    setSearchQuery("");
+    setStatusFilter("ALL");
+  };
+
+  return (
+    <section
+      aria-labelledby="candidate-dashboard-heading"
+      className="rounded-lg border border-slate-200 bg-white p-5"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+        <div>
+          <h2
+            id="candidate-dashboard-heading"
+            className="text-base font-semibold text-slate-900"
+          >
+            Temporary Candidate Dashboard ({candidates.length})
+          </h2>
+          <p className="text-xs text-slate-500">
+            Session-only records stored in browser memory. Refreshing clears all
+            candidates.
+          </p>
+        </div>
+
+        {candidates.length > 0 ? (
+          confirmClearAll ? (
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-slate-600">
+                Clear all {candidates.length} candidate(s)?
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  onClearSession();
+                  setConfirmClearAll(false);
+                  setConfirmRemoveId(null);
+                }}
+                className="rounded border border-red-300 bg-red-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-red-700"
+              >
+                Confirm Clear
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmClearAll(false)}
+                className="rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+              >
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmClearAll(true)}
+              className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+            >
+              Clear Session
+            </button>
+          )
+        ) : null}
+      </div>
+
+      {candidates.length > 0 ? (
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <div className="relative min-w-[220px] flex-1">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search by name, email, phone, skills, company, or file..."
+              aria-label="Search candidates"
+              className="w-full rounded-md border border-slate-300 bg-white py-1.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
+            />
+          </div>
+
+          <select
+            value={statusFilter}
+            onChange={(e) =>
+              setStatusFilter(e.target.value as AnalysisStatus | "ALL")
+            }
+            aria-label="Filter by analysis status"
+            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-800 focus:border-slate-900 focus:outline-none"
+          >
+            <option value="ALL">All Statuses</option>
+            <option value="PENDING">Pending</option>
+            <option value="PROCESSING">Processing</option>
+            <option value="COMPLETED">Completed</option>
+            <option value="FAILED">Failed</option>
+          </select>
+
+          {hasFilters ? (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="text-xs font-medium text-slate-600 underline hover:text-slate-900"
+            >
+              Reset filters
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {candidates.length === 0 ? (
+        <p className="py-10 text-center text-sm text-slate-500">
+          No candidates in the current session. Upload or drag and drop a resume
+          PDF above to begin.
+        </p>
+      ) : filteredCandidates.length === 0 ? (
+        <div className="py-10 text-center">
+          <p className="text-sm text-slate-600">
+            No candidates match your current search or filter criteria.
+          </p>
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="mt-2 text-xs font-medium text-slate-800 underline hover:text-slate-950"
+          >
+            Clear search & filters
+          </button>
+        </div>
+      ) : (
+        <div className="mt-4 divide-y divide-slate-200">
+          {filteredCandidates.map((candidate) => {
+            const merged = mergeCandidateProfile(candidate);
+            const { profile, hasRecruiterEdits } = merged;
+            const isProcessing = candidate.analysisStatus === "PROCESSING";
+
+            const displayName =
+              profile.personalInfo.fullName ?? candidate.resumeMeta.fileName;
+
+            const allSkills = [
+              ...profile.technicalSkills.programmingLanguages,
+              ...profile.technicalSkills.frameworks,
+              ...profile.technicalSkills.libraries,
+              ...profile.technicalSkills.databases,
+              ...profile.technicalSkills.developerTools,
+              ...profile.technicalSkills.platformsAndTechnologies,
+            ];
+            const primarySkills = allSkills.slice(0, 5);
+            const extraSkillsCount = Math.max(0, allSkills.length - 5);
+
+            const topEducation = profile.education[0];
+            const educationSummary = topEducation
+              ? [topEducation.degree, topEducation.institution]
+                  .filter(Boolean)
+                  .join(" • ")
+              : null;
+
+            const experienceText =
+              profile.experienceSummary.totalProfessionalExperience ??
+              (profile.experienceSummary.levelClassification !== "UNCLEAR"
+                ? profile.experienceSummary.levelClassification
+                : null);
+
+            const timestampLabel = candidate.aiAnalysisMeta?.analyzedAt
+              ? `Analyzed ${new Date(
+                  candidate.aiAnalysisMeta.analyzedAt
+                ).toLocaleTimeString()}`
+              : `Added ${new Date(candidate.createdAt).toLocaleTimeString()}`;
+
+            return (
+              <article key={candidate.id} className="py-4 first:pt-2 last:pb-1">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <Link
+                        href={`/candidates/${candidate.id}`}
+                        className="text-sm font-semibold text-slate-900 hover:underline"
+                      >
+                        {displayName}
+                      </Link>
+                      <StatusBadge status={candidate.analysisStatus} />
+                      {hasRecruiterEdits ? (
+                        <span className="text-xs font-medium text-amber-700">
+                          • Recruiter Edited
+                        </span>
+                      ) : null}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+                      {profile.personalInfo.email ? (
+                        <span>{profile.personalInfo.email}</span>
+                      ) : null}
+                      {profile.personalInfo.phone ? (
+                        <span>{profile.personalInfo.phone}</span>
+                      ) : null}
+                      {educationSummary ? (
+                        <span>Edu: {educationSummary}</span>
+                      ) : null}
+                      {experienceText ? (
+                        <span>Exp: {experienceText}</span>
+                      ) : null}
+                    </div>
+
+                    {primarySkills.length > 0 ? (
+                      <p className="text-xs text-slate-700">
+                        <span className="font-medium text-slate-800">
+                          Skills:
+                        </span>{" "}
+                        {primarySkills.join(", ")}
+                        {extraSkillsCount > 0
+                          ? ` (+${extraSkillsCount} more)`
+                          : ""}
+                      </p>
+                    ) : null}
+
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                      <span className="inline-flex items-center gap-1">
+                        <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                        {candidate.resumeMeta.fileName} (
+                        {formatFileSize(candidate.resumeMeta.fileSize)})
+                      </span>
+                      <span>In-memory PDF ready</span>
+                      <span>{timestampLabel}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href={`/candidates/${candidate.id}`}
+                      className="rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-800 hover:bg-slate-100"
+                    >
+                      View Profile
+                    </Link>
+
+                    {candidate.analysisStatus === "PENDING" ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onAnalyze(candidate.id, candidate.resumeFile)
+                        }
+                        className="rounded bg-slate-900 px-2.5 py-1 text-xs font-medium text-white hover:bg-slate-800"
+                      >
+                        Analyze
+                      </button>
+                    ) : null}
+
+                    {candidate.analysisStatus === "FAILED" ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onAnalyze(candidate.id, candidate.resumeFile)
+                        }
+                        className="inline-flex items-center gap-1 rounded bg-slate-900 px-2.5 py-1 text-xs font-medium text-white hover:bg-slate-800"
+                      >
+                        <RotateCw className="h-3 w-3" aria-hidden="true" />
+                        Retry
+                      </button>
+                    ) : null}
+
+                    {candidate.analysisStatus === "COMPLETED" ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onAnalyze(candidate.id, candidate.resumeFile)
+                        }
+                        className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                      >
+                        <RotateCw className="h-3 w-3" aria-hidden="true" />
+                        Reanalyze
+                      </button>
+                    ) : null}
+
+                    {confirmRemoveId === candidate.id ? (
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onRemove(candidate.id);
+                            setConfirmRemoveId(null);
+                          }}
+                          className="rounded bg-red-600 px-2 py-1 text-xs font-medium text-white hover:bg-red-700"
+                        >
+                          Confirm
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmRemoveId(null)}
+                          className="rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={isProcessing}
+                        onClick={() => setConfirmRemoveId(candidate.id)}
+                        aria-label={`Remove ${displayName}`}
+                        className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+                      >
+                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {candidate.analysisStatus === "FAILED" &&
+                candidate.analysisError ? (
+                  <div
+                    role="alert"
+                    className="mt-2.5 flex items-start gap-2 rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800"
+                  >
+                    <AlertCircle
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>{candidate.analysisError.message}</span>
+                  </div>
+                ) : null}
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}

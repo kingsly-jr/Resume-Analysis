@@ -1,3 +1,4 @@
+import { mergeCandidateProfile } from "@/lib/candidate/merge-profile";
 import type {
   AnalysisErrorInfo,
   AnalysisMeta,
@@ -113,7 +114,7 @@ export function applyCandidateAnalysis(
 export function applyRecruiterCorrections(
   records: CandidateSessionRecord[],
   candidateId: string,
-  corrections: Partial<ExtractedCandidateData>,
+  corrections: Partial<ExtractedCandidateData> | null,
   correctedFields: string[]
 ): CandidateSessionRecord[] {
   const now = new Date().toISOString();
@@ -123,7 +124,7 @@ export function applyRecruiterCorrections(
           ...record,
           recruiterCorrections: corrections,
           correctedFields,
-          lastCorrectedAt: now,
+          lastCorrectedAt: correctedFields.length > 0 ? now : null,
           updatedAt: now,
         }
       : record
@@ -153,33 +154,33 @@ export function filterSessionCandidates(
       return true;
     }
 
-    const effectiveName =
-      record.recruiterCorrections?.personalInfo?.fullName ??
-      record.aiAnalysis?.personalInfo.fullName ??
-      "";
-    const effectiveEmail =
-      record.recruiterCorrections?.personalInfo?.email ??
-      record.aiAnalysis?.personalInfo.email ??
-      "";
+    const { profile } = mergeCandidateProfile(record);
+    const allSkills = [
+      ...profile.technicalSkills.programmingLanguages,
+      ...profile.technicalSkills.frameworks,
+      ...profile.technicalSkills.libraries,
+      ...profile.technicalSkills.databases,
+      ...profile.technicalSkills.developerTools,
+      ...profile.technicalSkills.platformsAndTechnologies,
+    ].join(" ");
 
-    const skills = record.recruiterCorrections?.technicalSkills ??
-      record.aiAnalysis?.technicalSkills;
-    const allSkills = skills
-      ? [
-          ...skills.programmingLanguages,
-          ...skills.frameworks,
-          ...skills.libraries,
-          ...skills.databases,
-          ...skills.developerTools,
-          ...skills.platformsAndTechnologies,
-        ].join(" ")
-      : "";
+    const educationText = profile.education
+      .map((e) => `${e.degree ?? ""} ${e.institution ?? ""} ${e.fieldOfStudy ?? ""}`)
+      .join(" ");
+
+    const workText = profile.workExperience
+      .map((w) => `${w.company ?? ""} ${w.jobTitle ?? ""}`)
+      .join(" ");
 
     const haystack = [
       record.resumeMeta.fileName,
-      effectiveName,
-      effectiveEmail,
+      profile.personalInfo.fullName ?? "",
+      profile.personalInfo.email ?? "",
+      profile.personalInfo.phone ?? "",
+      profile.personalInfo.location ?? "",
       allSkills,
+      educationText,
+      workText,
     ]
       .join(" ")
       .toLowerCase();
