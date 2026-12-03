@@ -69,13 +69,13 @@ export function ResumePreviewModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="resume-preview-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
     >
-      <div className="flex h-[85vh] w-full max-w-4xl flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+      <div className="flex h-[85vh] w-full max-w-4xl flex-col overflow-hidden rounded-lg border border-neutral-800 bg-neutral-950 shadow-xl">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-800 px-4 py-3">
           <h2
             id="resume-preview-title"
-            className="truncate text-sm font-semibold text-slate-900"
+            className="truncate text-sm font-semibold text-white"
           >
             Resume Preview — {fileName}
           </h2>
@@ -85,7 +85,7 @@ export function ResumePreviewModal({
               <a
                 ref={downloadRef}
                 download={fileName}
-                className="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-800 hover:bg-slate-100"
+                className="inline-flex items-center gap-1.5 rounded border border-neutral-700 bg-neutral-900 px-2.5 py-1 text-xs font-medium text-white hover:bg-neutral-800"
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 Download PDF
@@ -95,7 +95,7 @@ export function ResumePreviewModal({
               type="button"
               onClick={onClose}
               aria-label="Close preview"
-              className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+              className="inline-flex items-center gap-1 rounded border border-neutral-700 bg-neutral-900 px-2.5 py-1 text-xs font-medium text-white hover:bg-neutral-800"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
               Close
@@ -103,7 +103,7 @@ export function ResumePreviewModal({
           </div>
         </div>
 
-        <div className="flex-1 bg-slate-100">
+        <div className="flex-1 bg-black">
           {hasValidFile ? (
             <iframe
               ref={iframeRef}
@@ -112,7 +112,7 @@ export function ResumePreviewModal({
             />
           ) : (
             <div className="flex h-full items-center justify-center p-6">
-              <div className="flex max-w-md items-start gap-2 rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+              <div className="flex max-w-md items-start gap-2 rounded-md border border-red-900 bg-red-950/60 p-4 text-sm text-red-200">
                 <AlertCircle
                   className="mt-0.5 h-4 w-4 shrink-0"
                   aria-hidden="true"

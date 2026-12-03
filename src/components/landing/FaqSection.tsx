@@ -94,17 +94,17 @@ export function FaqSection({ items = TALENTLENS_FAQ_ITEMS }: FaqSectionProps) {
       <div className="text-center">
         <h2
           id={`${baseId}-heading`}
-          className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl"
+          className="text-xl font-semibold tracking-tight text-white sm:text-2xl"
         >
           Frequently asked questions
         </h2>
-        <p className="mt-1.5 text-sm text-slate-600">
+        <p className="mt-1.5 text-sm text-neutral-400">
           Everything you need to know about Zenyne TalentLens and temporary
           resume analysis.
         </p>
       </div>
 
-      <div className="mt-6 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
+      <div className="mt-6 divide-y divide-neutral-800 rounded-xl border border-neutral-800 bg-neutral-950">
         {items.map((item, index) => {
           const isOpen = openId === item.id;
           const buttonId = `${baseId}-btn-${item.id}`;
@@ -123,7 +123,7 @@ export function FaqSection({ items = TALENTLENS_FAQ_ITEMS }: FaqSectionProps) {
                   aria-controls={panelId}
                   onClick={() => toggleItem(item.id)}
                   onKeyDown={(e) => handleKeyDown(e, index)}
-                  className="flex w-full items-center justify-between gap-4 py-4 text-left text-sm font-medium text-slate-900 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2"
+                  className="flex w-full items-center justify-between gap-4 py-4 text-left text-sm font-medium text-white hover:text-neutral-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black"
                 >
                   <span>{item.question}</span>
                   <motion.span
@@ -134,7 +134,7 @@ export function FaqSection({ items = TALENTLENS_FAQ_ITEMS }: FaqSectionProps) {
                         : { rotate: isOpen ? 45 : 0 }
                     }
                     transition={{ duration: 0.18, ease: "easeOut" }}
-                    className="shrink-0 text-slate-500"
+                    className="shrink-0 text-neutral-400"
                   >
                     <Plus className="h-4 w-4" />
                   </motion.span>
@@ -165,7 +165,7 @@ export function FaqSection({ items = TALENTLENS_FAQ_ITEMS }: FaqSectionProps) {
                     }
                     className="overflow-hidden"
                   >
-                    <p className="pb-4 pr-8 text-sm leading-relaxed text-slate-600">
+                    <p className="pb-4 pr-8 text-sm leading-relaxed text-neutral-300">
                       {item.answer}
                     </p>
                   </motion.div>

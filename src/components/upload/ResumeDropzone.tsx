@@ -191,7 +191,7 @@ export function ResumeDropzone({
     <section
       aria-label="Resume PDF upload"
       onPaste={handlePaste}
-      className="mx-auto w-full max-w-2xl rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
+      className="mx-auto w-full max-w-2xl rounded-2xl border border-neutral-800 bg-neutral-950 p-5 sm:p-6"
     >
       {onClose ? (
         <div className="mb-3 flex justify-end">
@@ -199,7 +199,7 @@ export function ResumeDropzone({
             type="button"
             onClick={onClose}
             aria-label="Close upload section"
-            className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+            className="inline-flex items-center gap-1 rounded-md border border-neutral-700 bg-neutral-900 px-2.5 py-1 text-xs font-medium text-white hover:bg-neutral-800"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
             Close
@@ -227,10 +227,10 @@ export function ResumeDropzone({
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        className={`group flex w-full cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-6 py-12 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${
+        className={`group flex w-full cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-6 py-12 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black disabled:cursor-not-allowed disabled:opacity-60 ${
           isDragging
-            ? "border-slate-900 bg-slate-100"
-            : "border-slate-300 bg-slate-50/70 hover:border-slate-400 hover:bg-slate-100/70"
+            ? "border-white bg-neutral-900"
+            : "border-neutral-800 bg-black/50 hover:border-neutral-600 hover:bg-neutral-900/60"
         }`}
       >
         {/* 3-card fanned document stack from Image 1 */}
@@ -244,21 +244,21 @@ export function ResumeDropzone({
           transition={{ type: "spring", stiffness: 320, damping: 24 }}
           className="relative mb-4 flex h-12 w-20 items-center justify-center"
         >
-          <span className="absolute h-10 w-8 -translate-x-3.5 translate-y-0.5 -rotate-12 rounded-md border border-slate-200 bg-slate-100" />
-          <span className="absolute h-10 w-8 translate-x-3.5 translate-y-0.5 rotate-12 rounded-md border border-slate-200 bg-slate-100" />
-          <span className="relative z-10 flex h-11 w-9 flex-col items-center justify-center gap-1 rounded-md border border-slate-300 bg-white shadow-xs">
-            <span className="h-0.5 w-4 rounded-full bg-slate-300" />
-            <ArrowUp className="h-3.5 w-3.5 text-slate-700" />
+          <span className="absolute h-10 w-8 -translate-x-3.5 translate-y-0.5 -rotate-12 rounded-md border border-neutral-800 bg-neutral-900" />
+          <span className="absolute h-10 w-8 translate-x-3.5 translate-y-0.5 rotate-12 rounded-md border border-neutral-800 bg-neutral-900" />
+          <span className="relative z-10 flex h-11 w-9 flex-col items-center justify-center gap-1 rounded-md border border-neutral-700 bg-neutral-900">
+            <span className="h-0.5 w-4 rounded-full bg-neutral-500" />
+            <ArrowUp className="h-3.5 w-3.5 text-white" />
           </span>
         </motion.div>
 
-        <p className="text-sm font-semibold text-slate-900">
+        <p className="text-sm font-semibold text-white">
           {isValidating ? "Validating PDF files..." : "Add candidate resumes"}
         </p>
-        <p className="mt-1 text-sm text-slate-600">
+        <p className="mt-1 text-sm text-neutral-300">
           Drop, paste, or choose files from your device
         </p>
-        <p className="mt-1 text-xs text-slate-400">
+        <p className="mt-1 text-xs text-neutral-500">
           PDF resumes up to {MAX_PDF_SIZE_LABEL}.
         </p>
       </button>
@@ -266,7 +266,7 @@ export function ResumeDropzone({
       {errorMessage ? (
         <div
           role="alert"
-          className="mt-4 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800"
+          className="mt-4 flex items-start gap-2 rounded-md border border-red-900 bg-red-950/60 px-3.5 py-2.5 text-sm text-red-200"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{errorMessage}</span>
@@ -279,7 +279,7 @@ export function ResumeDropzone({
 
       {stagedFiles.length > 0 ? (
         <div className="mt-4 space-y-3">
-          <ul className="divide-y divide-slate-200 rounded-md border border-slate-200 bg-slate-50">
+          <ul className="divide-y divide-neutral-800 rounded-md border border-neutral-800 bg-black">
             <AnimatePresence initial={false}>
               {stagedFiles.map((item) => (
                 <motion.li
@@ -290,18 +290,18 @@ export function ResumeDropzone({
                   animate={{ opacity: 1, y: 0 }}
                   exit={prefersReducedMotion ? undefined : { opacity: 0, y: -4 }}
                   transition={{ duration: 0.16 }}
-                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900"
+                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <FileText
-                      className="h-4 w-4 shrink-0 text-slate-600"
+                      className="h-4 w-4 shrink-0 text-neutral-300"
                       aria-hidden="true"
                     />
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-slate-900">
+                      <p className="truncate text-sm font-medium text-white">
                         {item.fileName}
                       </p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-neutral-400">
                         {formatFileSize(item.fileSize)} • Ready for analysis
                       </p>
                     </div>
@@ -313,7 +313,7 @@ export function ResumeDropzone({
                       onClick={() => handleRemoveStaged(item.sha256)}
                       disabled={busy}
                       aria-label={`Remove ${item.fileName}`}
-                      className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+                      className="inline-flex items-center gap-1 rounded border border-neutral-700 bg-neutral-900 px-2.5 py-1 text-xs font-medium text-white hover:bg-neutral-800 disabled:opacity-50"
                     >
                       <X className="h-3.5 w-3.5" aria-hidden="true" />
                       Remove
@@ -324,7 +324,7 @@ export function ResumeDropzone({
                           type="button"
                           onClick={() => handleSubmit("queue", [item])}
                           disabled={busy}
-                          className="rounded border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-50"
+                          className="rounded border border-neutral-700 bg-neutral-900 px-3 py-1 text-xs font-medium text-white hover:bg-neutral-800 disabled:opacity-50"
                         >
                           Queue Only
                         </button>
@@ -332,7 +332,7 @@ export function ResumeDropzone({
                           type="button"
                           onClick={() => handleSubmit("analyze", [item])}
                           disabled={busy}
-                          className="rounded bg-slate-900 px-3.5 py-1 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+                          className="rounded bg-white px-3.5 py-1 text-xs font-medium text-black hover:bg-neutral-200 disabled:opacity-50"
                         >
                           Analyze Resume
                         </button>
@@ -350,7 +350,7 @@ export function ResumeDropzone({
                 type="button"
                 onClick={() => handleSubmit("queue")}
                 disabled={busy}
-                className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-50"
+                className="rounded-md border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-neutral-800 disabled:opacity-50"
               >
                 Queue All ({stagedFiles.length})
               </button>
@@ -358,7 +358,7 @@ export function ResumeDropzone({
                 type="button"
                 onClick={() => handleSubmit("analyze")}
                 disabled={busy}
-                className="rounded-md bg-slate-900 px-4 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+                className="rounded-md bg-white px-4 py-1.5 text-xs font-medium text-black hover:bg-neutral-200 disabled:opacity-50"
               >
                 Analyze All ({stagedFiles.length})
               </button>

@@ -1,10 +1,10 @@
 import type { AnalysisStatus } from "@/types/candidate";
 
 const STATUS_STYLES: Record<AnalysisStatus, string> = {
-  PENDING: "border-slate-300 bg-slate-100 text-slate-700",
-  PROCESSING: "border-blue-300 bg-blue-50 text-blue-700",
-  COMPLETED: "border-emerald-300 bg-emerald-50 text-emerald-700",
-  FAILED: "border-red-300 bg-red-50 text-red-700",
+  PENDING: "border-neutral-700 bg-neutral-900 text-neutral-200",
+  PROCESSING: "border-blue-800 bg-blue-950/60 text-blue-300",
+  COMPLETED: "border-emerald-800 bg-emerald-950/60 text-emerald-300",
+  FAILED: "border-red-800 bg-red-950/60 text-red-300",
 };
 
 const STATUS_LABELS: Record<AnalysisStatus, string> = {

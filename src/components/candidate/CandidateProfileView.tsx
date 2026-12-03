@@ -41,14 +41,14 @@ function SourceTag({
 }) {
   if (source === "RECRUITER") {
     return (
-      <span className="text-[11px] font-medium text-amber-700">
+      <span className="text-[11px] font-medium text-amber-400">
         Recruiter Edited
       </span>
     );
   }
   if (source === "AI") {
     return (
-      <span className="text-[11px] font-medium text-slate-500">
+      <span className="text-[11px] font-medium text-neutral-400">
         AI Extracted
       </span>
     );
@@ -103,12 +103,19 @@ export function CandidateProfileView({
     { label: "Other", items: profile.achievements.other },
   ];
 
+  const cardClass =
+    "rounded-lg border border-neutral-800 bg-neutral-950 p-5";
+  const cardHeaderClass =
+    "mb-3 flex items-center justify-between border-b border-neutral-800 pb-2.5";
+  const itemBoxClass =
+    "rounded border border-neutral-800 bg-black p-3.5";
+
   return (
     <div className="space-y-5">
       {/* 1. Personal Information */}
-      <section className="rounded-lg border border-slate-200 bg-white p-5">
-        <div className="mb-3 flex items-center justify-between border-b border-slate-200 pb-2.5">
-          <h2 className="text-sm font-semibold text-slate-900">
+      <section className={cardClass}>
+        <div className={cardHeaderClass}>
+          <h2 className="text-sm font-semibold text-white">
             1. Personal Information
           </h2>
           <SourceTag source={sectionSources.personalInfo} />
@@ -124,31 +131,31 @@ export function CandidateProfileView({
             return (
               <div key={row.key} className="space-y-0.5">
                 <div className="flex items-center gap-2">
-                  <dt className="text-xs font-medium text-slate-500">
+                  <dt className="text-xs font-medium text-neutral-400">
                     {row.label}
                   </dt>
                   <SourceTag source={source} />
                 </div>
-                <dd className="break-words text-sm text-slate-900">
+                <dd className="break-words text-sm text-white">
                   {safeUrl ? (
                     <a
                       href={safeUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-slate-900 underline hover:text-slate-700"
+                      className="text-white underline hover:text-neutral-300"
                     >
                       {value}
                     </a>
                   ) : value ? (
                     value
                   ) : (
-                    <span className="text-slate-400">Not provided</span>
+                    <span className="text-neutral-500">Not provided</span>
                   )}
                 </dd>
                 {showOriginalAi &&
                 source === "RECRUITER" &&
                 candidate.aiAnalysis ? (
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-neutral-400">
                     Original AI: {aiValue ?? "Not provided"}
                   </p>
                 ) : null}
@@ -159,16 +166,14 @@ export function CandidateProfileView({
       </section>
 
       {/* 2. Education */}
-      <section className="rounded-lg border border-slate-200 bg-white p-5">
-        <div className="mb-3 flex items-center justify-between border-b border-slate-200 pb-2.5">
-          <h2 className="text-sm font-semibold text-slate-900">
-            2. Education
-          </h2>
+      <section className={cardClass}>
+        <div className={cardHeaderClass}>
+          <h2 className="text-sm font-semibold text-white">2. Education</h2>
           <SourceTag source={sectionSources.education} />
         </div>
 
         {profile.education.length === 0 ? (
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-neutral-400">
             No educational qualifications extracted or added.
           </p>
         ) : (
@@ -176,16 +181,16 @@ export function CandidateProfileView({
             {profile.education.map((edu, index) => (
               <div
                 key={`${edu.institution ?? "edu"}-${index}`}
-                className="rounded border border-slate-200 bg-slate-50 p-3.5"
+                className={itemBoxClass}
               >
-                <p className="text-sm font-semibold text-slate-900">
+                <p className="text-sm font-semibold text-white">
                   {edu.degree ?? "Degree not specified"}
                   {edu.fieldOfStudy ? ` — ${edu.fieldOfStudy}` : ""}
                 </p>
-                <p className="mt-0.5 text-xs text-slate-700">
+                <p className="mt-0.5 text-xs text-neutral-300">
                   {edu.institution ?? "Institution not specified"}
                 </p>
-                <div className="mt-1 flex flex-wrap gap-x-4 text-xs text-slate-500">
+                <div className="mt-1 flex flex-wrap gap-x-4 text-xs text-neutral-400">
                   {edu.durationOrGraduationYear ? (
                     <span>Year / Duration: {edu.durationOrGraduationYear}</span>
                   ) : null}
@@ -200,16 +205,16 @@ export function CandidateProfileView({
       </section>
 
       {/* 3. Work Experience */}
-      <section className="rounded-lg border border-slate-200 bg-white p-5">
-        <div className="mb-3 flex items-center justify-between border-b border-slate-200 pb-2.5">
-          <h2 className="text-sm font-semibold text-slate-900">
+      <section className={cardClass}>
+        <div className={cardHeaderClass}>
+          <h2 className="text-sm font-semibold text-white">
             3. Work Experience
           </h2>
           <SourceTag source={sectionSources.workExperience} />
         </div>
 
         {profile.workExperience.length === 0 ? (
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-neutral-400">
             No work experience extracted or added.
           </p>
         ) : (
@@ -217,14 +222,14 @@ export function CandidateProfileView({
             {profile.workExperience.map((work, index) => (
               <div
                 key={`${work.company ?? "work"}-${index}`}
-                className="rounded border border-slate-200 bg-slate-50 p-4"
+                className="rounded border border-neutral-800 bg-black p-4"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-slate-900">
+                  <h3 className="text-sm font-semibold text-white">
                     {work.jobTitle ?? "Role not specified"}
                     {work.company ? ` at ${work.company}` : ""}
                   </h3>
-                  <span className="text-xs text-slate-500">
+                  <span className="text-xs text-neutral-400">
                     {work.duration ??
                       ([work.startDate, work.endDate]
                         .filter(Boolean)
@@ -235,10 +240,10 @@ export function CandidateProfileView({
 
                 {work.responsibilities.length > 0 ? (
                   <div className="mt-2">
-                    <p className="text-xs font-medium text-slate-700">
+                    <p className="text-xs font-medium text-neutral-200">
                       Responsibilities
                     </p>
-                    <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-slate-700">
+                    <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-neutral-300">
                       {work.responsibilities.map((item, i) => (
                         <li key={i}>{item}</li>
                       ))}
@@ -248,10 +253,10 @@ export function CandidateProfileView({
 
                 {work.achievements.length > 0 ? (
                   <div className="mt-2">
-                    <p className="text-xs font-medium text-slate-700">
+                    <p className="text-xs font-medium text-neutral-200">
                       Achievements
                     </p>
-                    <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-slate-700">
+                    <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-neutral-300">
                       {work.achievements.map((item, i) => (
                         <li key={i}>{item}</li>
                       ))}
@@ -265,9 +270,9 @@ export function CandidateProfileView({
       </section>
 
       {/* 4. Technical Skills */}
-      <section className="rounded-lg border border-slate-200 bg-white p-5">
-        <div className="mb-3 flex items-center justify-between border-b border-slate-200 pb-2.5">
-          <h2 className="text-sm font-semibold text-slate-900">
+      <section className={cardClass}>
+        <div className={cardHeaderClass}>
+          <h2 className="text-sm font-semibold text-white">
             4. Technical Skills
           </h2>
           <SourceTag source={sectionSources.technicalSkills} />
@@ -276,14 +281,14 @@ export function CandidateProfileView({
         <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {skillCategories.map((cat) => (
             <div key={cat.label}>
-              <dt className="text-xs font-medium text-slate-500">
+              <dt className="text-xs font-medium text-neutral-400">
                 {cat.label}
               </dt>
-              <dd className="mt-0.5 text-sm text-slate-900">
+              <dd className="mt-0.5 text-sm text-white">
                 {cat.items.length > 0 ? (
                   cat.items.join(", ")
                 ) : (
-                  <span className="text-slate-400">None listed</span>
+                  <span className="text-neutral-500">None listed</span>
                 )}
               </dd>
             </div>
@@ -292,14 +297,14 @@ export function CandidateProfileView({
       </section>
 
       {/* 5. Projects */}
-      <section className="rounded-lg border border-slate-200 bg-white p-5">
-        <div className="mb-3 flex items-center justify-between border-b border-slate-200 pb-2.5">
-          <h2 className="text-sm font-semibold text-slate-900">5. Projects</h2>
+      <section className={cardClass}>
+        <div className={cardHeaderClass}>
+          <h2 className="text-sm font-semibold text-white">5. Projects</h2>
           <SourceTag source={sectionSources.projects} />
         </div>
 
         {profile.projects.length === 0 ? (
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-neutral-400">
             No projects extracted or added.
           </p>
         ) : (
@@ -307,33 +312,33 @@ export function CandidateProfileView({
             {profile.projects.map((proj, index) => (
               <div
                 key={`${proj.name ?? "proj"}-${index}`}
-                className="rounded border border-slate-200 bg-slate-50 p-3.5"
+                className={itemBoxClass}
               >
-                <h3 className="text-sm font-semibold text-slate-900">
+                <h3 className="text-sm font-semibold text-white">
                   {proj.name ?? "Untitled Project"}
                 </h3>
                 {proj.description ? (
-                  <p className="mt-1 text-xs text-slate-700">
+                  <p className="mt-1 text-xs text-neutral-300">
                     {proj.description}
                   </p>
                 ) : null}
                 {proj.technologies.length > 0 ? (
-                  <p className="mt-1.5 text-xs text-slate-600">
-                    <span className="font-medium text-slate-800">
+                  <p className="mt-1.5 text-xs text-neutral-300">
+                    <span className="font-medium text-white">
                       Technologies:
                     </span>{" "}
                     {proj.technologies.join(", ")}
                   </p>
                 ) : null}
                 {proj.responsibilities.length > 0 ? (
-                  <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-xs text-slate-700">
+                  <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-xs text-neutral-300">
                     {proj.responsibilities.map((item, i) => (
                       <li key={i}>{item}</li>
                     ))}
                   </ul>
                 ) : null}
                 {proj.achievements.length > 0 ? (
-                  <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-xs text-slate-700">
+                  <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-xs text-neutral-300">
                     {proj.achievements.map((item, i) => (
                       <li key={i}>{item}</li>
                     ))}
@@ -346,29 +351,27 @@ export function CandidateProfileView({
       </section>
 
       {/* 6. Achievements */}
-      <section className="rounded-lg border border-slate-200 bg-white p-5">
-        <div className="mb-3 flex items-center justify-between border-b border-slate-200 pb-2.5">
-          <h2 className="text-sm font-semibold text-slate-900">
-            6. Achievements
-          </h2>
+      <section className={cardClass}>
+        <div className={cardHeaderClass}>
+          <h2 className="text-sm font-semibold text-white">6. Achievements</h2>
           <SourceTag source={sectionSources.achievements} />
         </div>
 
         <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {achievementCategories.map((cat) => (
             <div key={cat.label}>
-              <dt className="text-xs font-medium text-slate-500">
+              <dt className="text-xs font-medium text-neutral-400">
                 {cat.label}
               </dt>
-              <dd className="mt-0.5 text-sm text-slate-900">
+              <dd className="mt-0.5 text-sm text-white">
                 {cat.items.length > 0 ? (
-                  <ul className="list-disc space-y-0.5 pl-4 text-xs text-slate-800">
+                  <ul className="list-disc space-y-0.5 pl-4 text-xs text-neutral-200">
                     {cat.items.map((item, i) => (
                       <li key={i}>{item}</li>
                     ))}
                   </ul>
                 ) : (
-                  <span className="text-slate-400">None listed</span>
+                  <span className="text-neutral-500">None listed</span>
                 )}
               </dd>
             </div>
@@ -377,9 +380,9 @@ export function CandidateProfileView({
       </section>
 
       {/* 7. Experience Summary */}
-      <section className="rounded-lg border border-slate-200 bg-white p-5">
-        <div className="mb-3 flex items-center justify-between border-b border-slate-200 pb-2.5">
-          <h2 className="text-sm font-semibold text-slate-900">
+      <section className={cardClass}>
+        <div className={cardHeaderClass}>
+          <h2 className="text-sm font-semibold text-white">
             7. Experience Summary
           </h2>
           <SourceTag source={sectionSources.experienceSummary} />
@@ -387,42 +390,42 @@ export function CandidateProfileView({
 
         <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <dt className="text-xs font-medium text-slate-500">
+            <dt className="text-xs font-medium text-neutral-400">
               Classification
             </dt>
-            <dd className="mt-0.5 text-sm text-slate-900">
+            <dd className="mt-0.5 text-sm text-white">
               {profile.experienceSummary.levelClassification}
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-medium text-slate-500">
+            <dt className="text-xs font-medium text-neutral-400">
               Total Professional Experience
             </dt>
-            <dd className="mt-0.5 text-sm text-slate-900">
+            <dd className="mt-0.5 text-sm text-white">
               {profile.experienceSummary.totalProfessionalExperience ?? (
-                <span className="text-slate-400">Not determined</span>
+                <span className="text-neutral-500">Not determined</span>
               )}
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-medium text-slate-500">
+            <dt className="text-xs font-medium text-neutral-400">
               Estimated Years
             </dt>
-            <dd className="mt-0.5 text-sm text-slate-900">
+            <dd className="mt-0.5 text-sm text-white">
               {profile.experienceSummary.totalYearsEstimate !== null ? (
                 `${profile.experienceSummary.totalYearsEstimate} yr(s)`
               ) : (
-                <span className="text-slate-400">Not determined</span>
+                <span className="text-neutral-500">Not determined</span>
               )}
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-medium text-slate-500">
+            <dt className="text-xs font-medium text-neutral-400">
               Relevant Experience
             </dt>
-            <dd className="mt-0.5 text-sm text-slate-900">
+            <dd className="mt-0.5 text-sm text-white">
               {profile.experienceSummary.relevantExperience ?? (
-                <span className="text-slate-400">Not determined</span>
+                <span className="text-neutral-500">Not determined</span>
               )}
             </dd>
           </div>
@@ -430,15 +433,15 @@ export function CandidateProfileView({
       </section>
 
       {/* 8. Resume Details */}
-      <section className="rounded-lg border border-slate-200 bg-white p-5">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
-          <h2 className="text-sm font-semibold text-slate-900">
+      <section className={cardClass}>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-neutral-800 pb-2.5">
+          <h2 className="text-sm font-semibold text-white">
             8. Resume Details
           </h2>
           <button
             type="button"
             onClick={onOpenPreview}
-            className="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-800 hover:bg-slate-100"
+            className="inline-flex items-center gap-1.5 rounded border border-neutral-700 bg-neutral-900 px-2.5 py-1 text-xs font-medium text-white hover:bg-neutral-800"
           >
             <Eye className="h-3.5 w-3.5" aria-hidden="true" />
             Preview / Download PDF
@@ -447,30 +450,30 @@ export function CandidateProfileView({
 
         <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <dt className="text-xs font-medium text-slate-500">File Name</dt>
-            <dd className="mt-0.5 break-all text-sm text-slate-900">
+            <dt className="text-xs font-medium text-neutral-400">File Name</dt>
+            <dd className="mt-0.5 break-all text-sm text-white">
               {candidate.resumeMeta.fileName}
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-medium text-slate-500">File Size</dt>
-            <dd className="mt-0.5 text-sm text-slate-900">
+            <dt className="text-xs font-medium text-neutral-400">File Size</dt>
+            <dd className="mt-0.5 text-sm text-white">
               {formatFileSize(candidate.resumeMeta.fileSize)}
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-medium text-slate-500">
+            <dt className="text-xs font-medium text-neutral-400">
               Session Storage
             </dt>
-            <dd className="mt-0.5 text-sm text-slate-900">
+            <dd className="mt-0.5 text-sm text-white">
               In-memory File ({candidate.resumeMeta.mimeType})
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-medium text-slate-500">
+            <dt className="text-xs font-medium text-neutral-400">
               SHA-256 Digest
             </dt>
-            <dd className="mt-0.5 font-mono text-xs text-slate-700">
+            <dd className="mt-0.5 font-mono text-xs text-neutral-300">
               {candidate.resumeMeta.sha256.slice(0, 16)}...
             </dd>
           </div>
@@ -478,10 +481,10 @@ export function CandidateProfileView({
       </section>
 
       {/* 9. AI Analysis Information */}
-      <section className="rounded-lg border border-slate-200 bg-white p-5">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+      <section className={cardClass}>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-neutral-800 pb-2.5">
           <div className="flex items-center gap-2.5">
-            <h2 className="text-sm font-semibold text-slate-900">
+            <h2 className="text-sm font-semibold text-white">
               9. AI Analysis Information
             </h2>
             <StatusBadge status={candidate.analysisStatus} />
@@ -491,7 +494,7 @@ export function CandidateProfileView({
             <button
               type="button"
               onClick={() => setShowOriginalAi((prev) => !prev)}
-              className="text-xs font-medium text-slate-700 underline hover:text-slate-950"
+              className="text-xs font-medium text-neutral-300 underline hover:text-white"
             >
               {showOriginalAi
                 ? "Hide Original AI Values"
@@ -503,7 +506,7 @@ export function CandidateProfileView({
         {candidate.analysisStatus === "FAILED" && candidate.analysisError ? (
           <div
             role="alert"
-            className="mb-3 flex items-start gap-2 rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800"
+            className="mb-3 flex items-start gap-2 rounded border border-red-900 bg-red-950/60 px-3 py-2 text-xs text-red-200"
           >
             <AlertCircle
               className="mt-0.5 h-3.5 w-3.5 shrink-0"
@@ -517,33 +520,33 @@ export function CandidateProfileView({
         ) : null}
 
         {candidate.aiAnalysisMeta ? (
-          <div className="space-y-3 text-xs text-slate-700">
+          <div className="space-y-3 text-xs text-neutral-300">
             <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div>
-                <dt className="font-medium text-slate-500">Model</dt>
-                <dd className="mt-0.5 text-slate-900">
+                <dt className="font-medium text-neutral-400">Model</dt>
+                <dd className="mt-0.5 text-white">
                   {candidate.aiAnalysisMeta.model}
                 </dd>
               </div>
               <div>
-                <dt className="font-medium text-slate-500">Analyzed At</dt>
-                <dd className="mt-0.5 text-slate-900">
+                <dt className="font-medium text-neutral-400">Analyzed At</dt>
+                <dd className="mt-0.5 text-white">
                   {new Date(
                     candidate.aiAnalysisMeta.analyzedAt
                   ).toLocaleString()}
                 </dd>
               </div>
               <div>
-                <dt className="font-medium text-slate-500">Confidence</dt>
-                <dd className="mt-0.5 text-slate-900">
+                <dt className="font-medium text-neutral-400">Confidence</dt>
+                <dd className="mt-0.5 text-white">
                   {candidate.aiAnalysisMeta.confidence}
                 </dd>
               </div>
               <div>
-                <dt className="font-medium text-slate-500">
+                <dt className="font-medium text-neutral-400">
                   Recruiter Corrections
                 </dt>
-                <dd className="mt-0.5 text-slate-900">
+                <dd className="mt-0.5 text-white">
                   {hasRecruiterEdits
                     ? `${candidate.correctedFields.length} section/field(s) modified`
                     : "None"}
@@ -552,7 +555,7 @@ export function CandidateProfileView({
             </dl>
 
             {candidate.aiAnalysisMeta.warnings.length > 0 ? (
-              <div className="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900">
+              <div className="rounded border border-amber-900 bg-amber-950/50 px-3 py-2 text-amber-200">
                 <p className="font-medium">Extraction Warnings</p>
                 <ul className="mt-1 list-disc pl-4">
                   {candidate.aiAnalysisMeta.warnings.map((w, i) => (
@@ -564,7 +567,7 @@ export function CandidateProfileView({
 
             {candidate.aiAnalysisMeta.missingFields.length > 0 ? (
               <p>
-                <span className="font-medium text-slate-800">
+                <span className="font-medium text-white">
                   Missing in Resume:
                 </span>{" "}
                 {candidate.aiAnalysisMeta.missingFields.join(", ")}
@@ -573,7 +576,7 @@ export function CandidateProfileView({
 
             {candidate.aiAnalysisMeta.ambiguousFields.length > 0 ? (
               <p>
-                <span className="font-medium text-slate-800">
+                <span className="font-medium text-white">
                   Ambiguous Details:
                 </span>{" "}
                 {candidate.aiAnalysisMeta.ambiguousFields.join(", ")}
@@ -581,7 +584,7 @@ export function CandidateProfileView({
             ) : null}
           </div>
         ) : (
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-neutral-400">
             No AI extraction has completed for this candidate yet.
           </p>
         )}

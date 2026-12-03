@@ -32,8 +32,8 @@ export function CircularBars({
             key={i}
             className={
               isSmall
-                ? "absolute left-[12.5px] top-0 h-2 w-[3px] origin-[1.5px_14px] rounded-full bg-slate-900"
-                : "absolute left-[18px] top-0 h-3 w-1 origin-[2px_20px] rounded-full bg-slate-900"
+                ? "absolute left-[12.5px] top-0 h-2 w-[3px] origin-[1.5px_14px] rounded-full bg-white"
+                : "absolute left-[18px] top-0 h-3 w-1 origin-[2px_20px] rounded-full bg-white"
             }
             style={{ rotate: i * 45 }}
             animate={
@@ -51,7 +51,7 @@ export function CircularBars({
         ))}
       </div>
       {label ? (
-        <span className="text-xs font-medium text-slate-700">{label}</span>
+        <span className="text-xs font-medium text-white">{label}</span>
       ) : (
         <span className="sr-only">Processing resume analysis...</span>
       )}

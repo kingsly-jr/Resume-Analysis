@@ -84,11 +84,11 @@ export function SessionWorkspace() {
     <div className="space-y-8">
       {isEmptySession ? (
         <section className="mx-auto max-w-4xl pt-4 text-center">
-          <h1 className="text-3xl font-semibold leading-[1.15] tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
+          <h1 className="text-3xl font-semibold leading-[1.15] tracking-tight text-white sm:text-4xl lg:text-5xl">
             <span className="block">Turn PDF resumes into</span>
             <span className="block">structured talent profiles.</span>
           </h1>
-          <p className="mx-auto mt-3 max-w-2xl text-sm text-slate-600 sm:text-base">
+          <p className="mx-auto mt-3 max-w-2xl text-sm text-neutral-400 sm:text-base">
             Upload candidate resumes to extract skills, experience, and
             education with Gemini AI in temporary browser memory.
           </p>

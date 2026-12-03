@@ -13,18 +13,18 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-slate-50 text-slate-900">
+      <body className="min-h-screen bg-black text-white">
         <CandidateSessionProvider>
           <div className="flex min-h-screen flex-col">
-            <header className="border-b border-slate-200 bg-white">
+            <header className="border-b border-neutral-800 bg-black">
               <div className="flex w-full items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
                 <Link
                   href="/"
-                  className="text-base font-semibold tracking-tight text-slate-900 hover:text-slate-700"
+                  className="text-base font-semibold tracking-tight text-white hover:text-neutral-300"
                 >
                   Zenyne TalentLens
                 </Link>
-                <span className="text-xs font-medium text-slate-500">
+                <span className="text-xs font-medium text-neutral-400">
                   In-Memory Session Mode
                 </span>
               </div>
@@ -34,8 +34,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               {children}
             </main>
 
-            <footer className="mt-auto border-t border-slate-200 bg-white">
-              <div className="flex w-full flex-wrap items-center justify-between gap-2 px-4 py-3.5 text-xs text-slate-500 sm:px-6 lg:px-8">
+            <footer className="mt-auto border-t border-neutral-800 bg-black">
+              <div className="flex w-full flex-wrap items-center justify-between gap-2 px-4 py-3.5 text-xs text-neutral-400 sm:px-6 lg:px-8">
                 <p>© 2026 Zenutils. All rights reserved.</p>
                 <p>
                   A{" "}
@@ -43,7 +43,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                     href="https://zenyne.com/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-medium text-slate-800 underline underline-offset-2 hover:text-slate-950"
+                    className="font-medium text-white underline underline-offset-2 hover:text-neutral-300"
                   >
                     Zenyne Labs
                   </a>{" "}

@@ -64,17 +64,17 @@ export function CandidateDashboard({
   return (
     <section
       aria-labelledby="candidate-dashboard-heading"
-      className="rounded-lg border border-slate-200 bg-white p-5"
+      className="rounded-lg border border-neutral-800 bg-neutral-950 p-5"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-800 pb-4">
         <div>
           <h2
             id="candidate-dashboard-heading"
-            className="text-base font-semibold text-slate-900"
+            className="text-base font-semibold text-white"
           >
             Temporary Candidate Dashboard ({candidates.length})
           </h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-neutral-400">
             Session-only records stored in browser memory. Refreshing clears all
             candidates.
           </p>
@@ -89,13 +89,13 @@ export function CandidateDashboard({
                   onClick={onAddMore}
                   title="Add more"
                   aria-label="Add more"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-800 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-neutral-700 bg-neutral-900 text-white hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
                 </button>
                 <span
                   role="tooltip"
-                  className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-slate-900 px-2 py-1 text-[11px] font-medium text-white opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+                  className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-white px-2 py-1 text-[11px] font-medium text-black opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
                 >
                   Add more
                 </span>
@@ -104,7 +104,7 @@ export function CandidateDashboard({
 
             {confirmClearAll ? (
               <div className="flex items-center gap-2">
-                <span className="text-xs text-slate-600">
+                <span className="text-xs text-neutral-300">
                   Clear all {candidates.length} candidate(s)?
                 </span>
                 <button
@@ -114,14 +114,14 @@ export function CandidateDashboard({
                     setConfirmClearAll(false);
                     setConfirmRemoveId(null);
                   }}
-                  className="rounded border border-red-300 bg-red-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-red-700"
+                  className="rounded border border-red-800 bg-red-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-red-700"
                 >
                   Confirm Clear
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmClearAll(false)}
-                  className="rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                  className="rounded border border-neutral-700 bg-neutral-900 px-2.5 py-1 text-xs font-medium text-white hover:bg-neutral-800"
                 >
                   Cancel
                 </button>
@@ -130,7 +130,7 @@ export function CandidateDashboard({
               <button
                 type="button"
                 onClick={() => setConfirmClearAll(true)}
-                className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                className="rounded-md border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-neutral-800"
               >
                 Clear Session
               </button>
@@ -143,7 +143,7 @@ export function CandidateDashboard({
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <div className="relative min-w-[220px] flex-1">
             <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500"
               aria-hidden="true"
             />
             <input
@@ -152,7 +152,7 @@ export function CandidateDashboard({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by name, email, phone, skills, company, or file..."
               aria-label="Search candidates"
-              className="w-full rounded-md border border-slate-300 bg-white py-1.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
+              className="w-full rounded-md border border-neutral-800 bg-black py-1.5 pl-9 pr-3 text-sm text-white placeholder:text-neutral-500 focus:border-white focus:outline-none"
             />
           </div>
 
@@ -162,7 +162,7 @@ export function CandidateDashboard({
               setStatusFilter(e.target.value as AnalysisStatus | "ALL")
             }
             aria-label="Filter by analysis status"
-            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-800 focus:border-slate-900 focus:outline-none"
+            className="rounded-md border border-neutral-800 bg-black px-3 py-1.5 text-sm text-white focus:border-white focus:outline-none"
           >
             <option value="ALL">All Statuses</option>
             <option value="PENDING">Pending</option>
@@ -175,7 +175,7 @@ export function CandidateDashboard({
             <button
               type="button"
               onClick={resetFilters}
-              className="text-xs font-medium text-slate-600 underline hover:text-slate-900"
+              className="text-xs font-medium text-neutral-300 underline hover:text-white"
             >
               Reset filters
             </button>
@@ -184,25 +184,25 @@ export function CandidateDashboard({
       ) : null}
 
       {candidates.length === 0 ? (
-        <p className="py-10 text-center text-sm text-slate-500">
+        <p className="py-10 text-center text-sm text-neutral-400">
           No candidates in the current session. Upload or drag and drop a resume
           PDF above to begin.
         </p>
       ) : filteredCandidates.length === 0 ? (
         <div className="py-10 text-center">
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-neutral-300">
             No candidates match your current search or filter criteria.
           </p>
           <button
             type="button"
             onClick={resetFilters}
-            className="mt-2 text-xs font-medium text-slate-800 underline hover:text-slate-950"
+            className="mt-2 text-xs font-medium text-white underline hover:text-neutral-300"
           >
             Clear search & filters
           </button>
         </div>
       ) : (
-        <div className="mt-4 divide-y divide-slate-200">
+        <div className="mt-4 divide-y divide-neutral-800">
           {filteredCandidates.map((candidate) => {
             const merged =
               mergedById.get(candidate.id) ?? mergeCandidateProfile(candidate);
@@ -249,19 +249,19 @@ export function CandidateDashboard({
                     <div className="flex flex-wrap items-center gap-2.5">
                       <Link
                         href={`/candidates/${candidate.id}`}
-                        className="text-sm font-semibold text-slate-900 hover:underline"
+                        className="text-sm font-semibold text-white hover:underline"
                       >
                         {displayName}
                       </Link>
                       <StatusBadge status={candidate.analysisStatus} />
                       {hasRecruiterEdits ? (
-                        <span className="text-xs font-medium text-amber-700">
+                        <span className="text-xs font-medium text-amber-400">
                           • Recruiter Edited
                         </span>
                       ) : null}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-neutral-300">
                       {profile.personalInfo.email ? (
                         <span>{profile.personalInfo.email}</span>
                       ) : null}
@@ -277,8 +277,8 @@ export function CandidateDashboard({
                     </div>
 
                     {primarySkills.length > 0 ? (
-                      <p className="text-xs text-slate-700">
-                        <span className="font-medium text-slate-800">
+                      <p className="text-xs text-neutral-300">
+                        <span className="font-medium text-white">
                           Skills:
                         </span>{" "}
                         {primarySkills.join(", ")}
@@ -288,7 +288,7 @@ export function CandidateDashboard({
                       </p>
                     ) : null}
 
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-neutral-400">
                       <span className="inline-flex items-center gap-1">
                         <FileText className="h-3.5 w-3.5" aria-hidden="true" />
                         {candidate.resumeMeta.fileName} (
@@ -302,7 +302,7 @@ export function CandidateDashboard({
                   <div className="flex flex-wrap items-center gap-2">
                     <Link
                       href={`/candidates/${candidate.id}`}
-                      className="rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-800 hover:bg-slate-100"
+                      className="rounded border border-neutral-700 bg-neutral-900 px-2.5 py-1 text-xs font-medium text-white hover:bg-neutral-800"
                     >
                       View Profile
                     </Link>
@@ -313,7 +313,7 @@ export function CandidateDashboard({
                         onClick={() =>
                           onAnalyze(candidate.id, candidate.resumeFile)
                         }
-                        className="rounded bg-slate-900 px-2.5 py-1 text-xs font-medium text-white hover:bg-slate-800"
+                        className="rounded bg-white px-2.5 py-1 text-xs font-medium text-black hover:bg-neutral-200"
                       >
                         Analyze
                       </button>
@@ -325,7 +325,7 @@ export function CandidateDashboard({
                         onClick={() =>
                           onAnalyze(candidate.id, candidate.resumeFile)
                         }
-                        className="inline-flex items-center gap-1 rounded bg-slate-900 px-2.5 py-1 text-xs font-medium text-white hover:bg-slate-800"
+                        className="inline-flex items-center gap-1 rounded bg-white px-2.5 py-1 text-xs font-medium text-black hover:bg-neutral-200"
                       >
                         <RotateCw className="h-3 w-3" aria-hidden="true" />
                         Retry
@@ -338,7 +338,7 @@ export function CandidateDashboard({
                         onClick={() =>
                           onAnalyze(candidate.id, candidate.resumeFile)
                         }
-                        className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                        className="inline-flex items-center gap-1 rounded border border-neutral-700 bg-neutral-900 px-2.5 py-1 text-xs font-medium text-white hover:bg-neutral-800"
                       >
                         <RotateCw className="h-3 w-3" aria-hidden="true" />
                         Reanalyze
@@ -360,7 +360,7 @@ export function CandidateDashboard({
                         <button
                           type="button"
                           onClick={() => setConfirmRemoveId(null)}
-                          className="rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                          className="rounded border border-neutral-700 bg-neutral-900 px-2 py-1 text-xs font-medium text-white hover:bg-neutral-800"
                         >
                           Cancel
                         </button>
@@ -371,7 +371,7 @@ export function CandidateDashboard({
                         disabled={isProcessing}
                         onClick={() => setConfirmRemoveId(candidate.id)}
                         aria-label={`Remove ${displayName}`}
-                        className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+                        className="inline-flex items-center gap-1 rounded border border-neutral-700 bg-neutral-900 px-2 py-1 text-xs font-medium text-white hover:bg-neutral-800 disabled:opacity-50"
                       >
                         <X className="h-3.5 w-3.5" aria-hidden="true" />
                         Remove
@@ -381,7 +381,7 @@ export function CandidateDashboard({
                 </div>
 
                 {isProcessing ? (
-                  <div className="mt-3 flex items-center rounded-md border border-slate-200 bg-slate-50 px-3.5 py-3">
+                  <div className="mt-3 flex items-center rounded-md border border-neutral-800 bg-black px-3.5 py-3">
                     <CircularBars
                       size="sm"
                       label="Analyzing resume with Google Gemini..."
@@ -393,7 +393,7 @@ export function CandidateDashboard({
                 candidate.analysisError ? (
                   <div
                     role="alert"
-                    className="mt-2.5 flex items-start gap-2 rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800"
+                    className="mt-2.5 flex items-start gap-2 rounded border border-red-900 bg-red-950/60 px-3 py-2 text-xs text-red-200"
                   >
                     <AlertCircle
                       className="mt-0.5 h-3.5 w-3.5 shrink-0"
