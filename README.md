@@ -26,7 +26,7 @@ A **stateless, database-free** Next.js App Router full-stack AI resume analysis 
 ## Technology Stack
 
 - **Framework:** Next.js 16 (App Router) + React 19 + TypeScript 6
-- **Styling:** Tailwind CSS v4 (high-contrast black `#000000` background with crisp white `#ffffff` foreground)
+- **Styling:** Tailwind CSS v4 (high-contrast black `#000000` background with crisp white `#ffffff` foreground, responsive across mobile `320px+`, tablet, and desktop viewports)
 - **Runtime & Package Manager:** Bun (`bun`, never `npm`)
 - **AI SDK & Validation:** `@google/genai` (server-only) + `zod`
 - **Icons & Motion:** `lucide-react` (minimal functional icons only) + `motion` (`motion/react` for `ResumeDropzone` and `CircularBars`)

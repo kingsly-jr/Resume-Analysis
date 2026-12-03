@@ -106,7 +106,7 @@ export function CandidateEditForm({
   const inputClass =
     "mt-1 w-full rounded-md border border-neutral-800 bg-black px-2.5 py-1.5 text-sm text-white focus:border-white focus:outline-none";
   const sectionClass =
-    "rounded-lg border border-neutral-800 bg-neutral-950 p-5";
+    "rounded-lg border border-neutral-800 bg-neutral-950 p-4 sm:p-5";
   const subBoxClass =
     "rounded border border-neutral-800 bg-black p-3.5";
   const labelClass = "text-xs font-medium text-neutral-300";
@@ -413,7 +413,7 @@ export function CandidateEditForm({
                     className={inputClass}
                   />
                 </label>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <label className={labelClass}>
                     Start Date
                     <input

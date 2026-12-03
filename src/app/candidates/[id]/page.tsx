@@ -82,9 +82,9 @@ export default function CandidateDetailPage() {
 
   return (
     <div className="space-y-5">
-      <div className="rounded-lg border border-neutral-800 bg-neutral-950 p-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1.5">
+      <div className="rounded-lg border border-neutral-800 bg-neutral-950 p-4 sm:p-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div className="min-w-0 space-y-1.5">
             <Link
               href="/"
               className="inline-flex items-center gap-1 text-xs font-medium text-neutral-400 hover:text-white"
@@ -94,7 +94,7 @@ export default function CandidateDetailPage() {
             </Link>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-lg font-semibold text-white">
+              <h1 className="break-words text-lg font-semibold text-white">
                 {displayName}
               </h1>
               <StatusBadge status={candidate.analysisStatus} />
@@ -113,11 +113,11 @@ export default function CandidateDetailPage() {
             ) : null}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
             <button
               type="button"
               onClick={() => setIsPreviewOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-neutral-800"
+              className="inline-flex items-center justify-center gap-1.5 rounded border border-neutral-700 bg-neutral-900 px-3 py-2 text-xs font-medium text-white hover:bg-neutral-800 sm:py-1.5"
             >
               <Eye className="h-3.5 w-3.5" aria-hidden="true" />
               Preview PDF
@@ -126,7 +126,7 @@ export default function CandidateDetailPage() {
             <button
               type="button"
               onClick={() => setIsEditing((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 rounded border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-neutral-800"
+              className="inline-flex items-center justify-center gap-1.5 rounded border border-neutral-700 bg-neutral-900 px-3 py-2 text-xs font-medium text-white hover:bg-neutral-800 sm:py-1.5"
             >
               <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
               {isEditing ? "View Profile" : "Edit Profile"}
@@ -136,7 +136,7 @@ export default function CandidateDetailPage() {
               type="button"
               disabled={isProcessing}
               onClick={() => void runAnalysis(candidate.id, candidate.resumeFile)}
-              className="inline-flex items-center gap-1.5 rounded bg-white px-3 py-1.5 text-xs font-medium text-black hover:bg-neutral-200 disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-1.5 rounded bg-white px-3 py-2 text-xs font-medium text-black hover:bg-neutral-200 disabled:opacity-50 sm:py-1.5"
             >
               <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
               {isProcessing
@@ -149,18 +149,18 @@ export default function CandidateDetailPage() {
             </button>
 
             {confirmDelete ? (
-              <div className="flex items-center gap-1.5">
+              <div className="col-span-2 flex items-center gap-1.5 sm:col-span-1">
                 <button
                   type="button"
                   onClick={handleDelete}
-                  className="rounded bg-red-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-red-700"
+                  className="flex-1 rounded bg-red-600 px-2.5 py-2 text-xs font-medium text-white hover:bg-red-700 sm:flex-initial sm:py-1.5"
                 >
                   Confirm Remove
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(false)}
-                  className="rounded border border-neutral-700 bg-neutral-900 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-neutral-800"
+                  className="flex-1 rounded border border-neutral-700 bg-neutral-900 px-2.5 py-2 text-xs font-medium text-white hover:bg-neutral-800 sm:flex-initial sm:py-1.5"
                 >
                   Cancel
                 </button>
@@ -170,7 +170,7 @@ export default function CandidateDetailPage() {
                 type="button"
                 disabled={isProcessing}
                 onClick={() => setConfirmDelete(true)}
-                className="inline-flex items-center gap-1.5 rounded border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-xs font-medium text-red-400 hover:bg-red-950/60 disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-1.5 rounded border border-neutral-700 bg-neutral-900 px-3 py-2 text-xs font-medium text-red-400 hover:bg-red-950/60 disabled:opacity-50 sm:py-1.5"
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                 Remove

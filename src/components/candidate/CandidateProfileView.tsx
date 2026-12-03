@@ -104,7 +104,7 @@ export function CandidateProfileView({
   ];
 
   const cardClass =
-    "rounded-lg border border-neutral-800 bg-neutral-950 p-5";
+    "rounded-lg border border-neutral-800 bg-neutral-950 p-4 sm:p-5";
   const cardHeaderClass =
     "mb-3 flex items-center justify-between border-b border-neutral-800 pb-2.5";
   const itemBoxClass =

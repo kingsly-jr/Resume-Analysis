@@ -83,8 +83,8 @@ export function SessionWorkspace() {
   return (
     <div className="space-y-8">
       {isEmptySession ? (
-        <section className="mx-auto max-w-4xl pt-4 text-center">
-          <h1 className="text-3xl font-semibold leading-[1.15] tracking-tight text-white sm:text-4xl lg:text-5xl">
+        <section className="mx-auto max-w-4xl pt-2 text-center sm:pt-4">
+          <h1 className="text-2xl font-semibold leading-[1.15] tracking-tight text-white sm:text-4xl lg:text-5xl">
             <span className="block">Turn PDF resumes into</span>
             <span className="block">structured talent profiles.</span>
           </h1>

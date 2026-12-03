@@ -29,9 +29,9 @@ Related documents: [AGENTS.md](../AGENTS.md) | [ARCHITECTURE.md](./ARCHITECTURE.
 
 ---
 
-## 3. UI & Icon Restraint
+## 3. UI, Responsiveness & Icon Restraint
 
-- Keep interfaces clean, readable, and responsive.
+- **Responsive Across All Devices:** Ensure all layouts, forms, modals, dropzones, and dashboards work cleanly from `320px` mobile screens through tablet (`640px+`) and desktop (`1024px+`) with zero horizontal overflow, stacked mobile controls, and touch-friendly tap targets.
 - Use standard functional icons sparingly where they clarify an action (upload, file, warning, remove). Never clutter interfaces with decorative sparkles icons, unnecessary symbols, or excessive pill styling.
 
 ---

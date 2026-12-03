@@ -412,7 +412,7 @@ export function ResumeDropzone({
                   animate={{ opacity: 1, y: 0 }}
                   exit={prefersReducedMotion ? undefined : { opacity: 0, y: -4 }}
                   transition={{ duration: 0.16 }}
-                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
+                  className="flex flex-col gap-3 px-3.5 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white sm:flex-row sm:items-center sm:justify-between sm:px-4"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <FileText
@@ -429,13 +429,13 @@ export function ResumeDropzone({
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
                     <button
                       type="button"
                       onClick={() => handleRemoveStaged(item.sha256)}
                       disabled={busy}
                       aria-label={`Remove ${item.fileName}`}
-                      className="inline-flex items-center gap-1 rounded border border-neutral-700 bg-neutral-900 px-2.5 py-1 text-xs font-medium text-white hover:bg-neutral-800 disabled:opacity-50"
+                      className="inline-flex items-center justify-center gap-1 rounded border border-neutral-700 bg-neutral-900 px-2.5 py-2 text-xs font-medium text-white hover:bg-neutral-800 disabled:opacity-50 sm:py-1"
                     >
                       <X className="h-3.5 w-3.5" aria-hidden="true" />
                       Remove
@@ -446,7 +446,7 @@ export function ResumeDropzone({
                           type="button"
                           onClick={() => handleSubmit("queue", [item])}
                           disabled={busy}
-                          className="rounded border border-neutral-700 bg-neutral-900 px-3 py-1 text-xs font-medium text-white hover:bg-neutral-800 disabled:opacity-50"
+                          className="rounded border border-neutral-700 bg-neutral-900 px-3 py-2 text-xs font-medium text-white hover:bg-neutral-800 disabled:opacity-50 sm:py-1"
                         >
                           Queue Only
                         </button>
@@ -454,7 +454,7 @@ export function ResumeDropzone({
                           type="button"
                           onClick={() => handleSubmit("analyze", [item])}
                           disabled={busy}
-                          className="rounded bg-white px-3.5 py-1 text-xs font-medium text-black hover:bg-neutral-200 disabled:opacity-50"
+                          className="flex-1 rounded bg-white px-3.5 py-2 text-xs font-medium text-black hover:bg-neutral-200 disabled:opacity-50 sm:flex-initial sm:py-1"
                         >
                           Analyze Resume
                         </button>

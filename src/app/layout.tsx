@@ -15,9 +15,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en">
       <body className="min-h-screen bg-black text-white">
         <CandidateSessionProvider>
-          <div className="flex min-h-screen flex-col">
+          <div className="flex min-h-screen flex-col overflow-x-clip">
             <header className="border-b border-neutral-800 bg-black">
-              <div className="flex w-full items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
+              <div className="flex w-full flex-wrap items-center justify-between gap-2 px-4 py-3.5 sm:px-6 lg:px-8">
                 <Link
                   href="/"
                   className="text-base font-semibold tracking-tight text-white hover:text-neutral-300"
@@ -35,7 +35,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             </main>
 
             <footer className="mt-auto border-t border-neutral-800 bg-black">
-              <div className="flex w-full flex-wrap items-center justify-between gap-2 px-4 py-3.5 text-xs text-neutral-400 sm:px-6 lg:px-8">
+              <div className="flex w-full flex-col items-start gap-1.5 px-4 py-3.5 text-xs text-neutral-400 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
                 <p>© 2026 Zenutils. All rights reserved.</p>
                 <p>
                   A{" "}

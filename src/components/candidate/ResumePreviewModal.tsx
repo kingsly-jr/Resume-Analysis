@@ -69,10 +69,10 @@ export function ResumePreviewModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="resume-preview-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-2 sm:p-4"
     >
-      <div className="flex h-[85vh] w-full max-w-4xl flex-col overflow-hidden rounded-lg border border-neutral-800 bg-neutral-950 shadow-xl">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-800 px-4 py-3">
+      <div className="flex h-[90dvh] w-full max-w-4xl flex-col overflow-hidden rounded-lg border border-neutral-800 bg-neutral-950 shadow-xl sm:h-[85vh]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-800 px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3">
           <h2
             id="resume-preview-title"
             className="truncate text-sm font-semibold text-white"

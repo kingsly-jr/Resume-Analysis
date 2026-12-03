@@ -111,7 +111,7 @@ export function FaqSection({ items = TALENTLENS_FAQ_ITEMS }: FaqSectionProps) {
           const panelId = `${baseId}-panel-${item.id}`;
 
           return (
-            <div key={item.id} className="px-5">
+            <div key={item.id} className="px-4 sm:px-5">
               <h3>
                 <button
                   ref={(el) => {
@@ -165,7 +165,7 @@ export function FaqSection({ items = TALENTLENS_FAQ_ITEMS }: FaqSectionProps) {
                     }
                     className="overflow-hidden"
                   >
-                    <p className="pb-4 pr-8 text-sm leading-relaxed text-neutral-300">
+                    <p className="pb-4 pr-2 text-sm leading-relaxed text-neutral-300 sm:pr-8">
                       {item.answer}
                     </p>
                   </motion.div>

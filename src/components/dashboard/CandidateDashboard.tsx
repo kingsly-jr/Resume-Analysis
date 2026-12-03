@@ -64,7 +64,7 @@ export function CandidateDashboard({
   return (
     <section
       aria-labelledby="candidate-dashboard-heading"
-      className="rounded-lg border border-neutral-800 bg-neutral-950 p-5"
+      className="rounded-lg border border-neutral-800 bg-neutral-950 p-4 sm:p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-800 pb-4">
         <div>
@@ -95,7 +95,7 @@ export function CandidateDashboard({
                 </button>
                 <span
                   role="tooltip"
-                  className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-white px-2 py-1 text-[11px] font-medium text-black opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+                  className="pointer-events-none absolute -top-8 left-0 whitespace-nowrap rounded bg-white px-2 py-1 text-[11px] font-medium text-black opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 sm:left-1/2 sm:-translate-x-1/2"
                 >
                   Add more
                 </span>
@@ -103,7 +103,7 @@ export function CandidateDashboard({
             ) : null}
 
             {confirmClearAll ? (
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs text-neutral-300">
                   Clear all {candidates.length} candidate(s)?
                 </span>
@@ -140,8 +140,8 @@ export function CandidateDashboard({
       </div>
 
       {candidates.length > 0 ? (
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <div className="relative min-w-[220px] flex-1">
+        <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
+          <div className="relative w-full sm:flex-1">
             <Search
               className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500"
               aria-hidden="true"
@@ -152,7 +152,7 @@ export function CandidateDashboard({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by name, email, phone, skills, company, or file..."
               aria-label="Search candidates"
-              className="w-full rounded-md border border-neutral-800 bg-black py-1.5 pl-9 pr-3 text-sm text-white placeholder:text-neutral-500 focus:border-white focus:outline-none"
+              className="w-full rounded-md border border-neutral-800 bg-black py-2 pl-9 pr-3 text-sm text-white placeholder:text-neutral-500 focus:border-white focus:outline-none sm:py-1.5"
             />
           </div>
 
@@ -162,7 +162,7 @@ export function CandidateDashboard({
               setStatusFilter(e.target.value as AnalysisStatus | "ALL")
             }
             aria-label="Filter by analysis status"
-            className="rounded-md border border-neutral-800 bg-black px-3 py-1.5 text-sm text-white focus:border-white focus:outline-none"
+            className="w-full rounded-md border border-neutral-800 bg-black px-3 py-2 text-sm text-white focus:border-white focus:outline-none sm:w-44 sm:py-1.5"
           >
             <option value="ALL">All Statuses</option>
             <option value="PENDING">Pending</option>
@@ -244,7 +244,7 @@ export function CandidateDashboard({
 
             return (
               <article key={candidate.id} className="py-4 first:pt-2 last:pb-1">
-                <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2.5">
                       <Link
@@ -299,10 +299,10 @@ export function CandidateDashboard({
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                     <Link
                       href={`/candidates/${candidate.id}`}
-                      className="rounded border border-neutral-700 bg-neutral-900 px-2.5 py-1 text-xs font-medium text-white hover:bg-neutral-800"
+                      className="rounded border border-neutral-700 bg-neutral-900 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-neutral-800 sm:py-1"
                     >
                       View Profile
                     </Link>
@@ -313,7 +313,7 @@ export function CandidateDashboard({
                         onClick={() =>
                           onAnalyze(candidate.id, candidate.resumeFile)
                         }
-                        className="rounded bg-white px-2.5 py-1 text-xs font-medium text-black hover:bg-neutral-200"
+                        className="rounded bg-white px-2.5 py-1.5 text-xs font-medium text-black hover:bg-neutral-200 sm:py-1"
                       >
                         Analyze
                       </button>
@@ -325,7 +325,7 @@ export function CandidateDashboard({
                         onClick={() =>
                           onAnalyze(candidate.id, candidate.resumeFile)
                         }
-                        className="inline-flex items-center gap-1 rounded bg-white px-2.5 py-1 text-xs font-medium text-black hover:bg-neutral-200"
+                        className="inline-flex items-center gap-1 rounded bg-white px-2.5 py-1.5 text-xs font-medium text-black hover:bg-neutral-200 sm:py-1"
                       >
                         <RotateCw className="h-3 w-3" aria-hidden="true" />
                         Retry
@@ -338,7 +338,7 @@ export function CandidateDashboard({
                         onClick={() =>
                           onAnalyze(candidate.id, candidate.resumeFile)
                         }
-                        className="inline-flex items-center gap-1 rounded border border-neutral-700 bg-neutral-900 px-2.5 py-1 text-xs font-medium text-white hover:bg-neutral-800"
+                        className="inline-flex items-center gap-1 rounded border border-neutral-700 bg-neutral-900 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-neutral-800 sm:py-1"
                       >
                         <RotateCw className="h-3 w-3" aria-hidden="true" />
                         Reanalyze
@@ -353,14 +353,14 @@ export function CandidateDashboard({
                             onRemove(candidate.id);
                             setConfirmRemoveId(null);
                           }}
-                          className="rounded bg-red-600 px-2 py-1 text-xs font-medium text-white hover:bg-red-700"
+                          className="rounded bg-red-600 px-2 py-1.5 text-xs font-medium text-white hover:bg-red-700 sm:py-1"
                         >
                           Confirm
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmRemoveId(null)}
-                          className="rounded border border-neutral-700 bg-neutral-900 px-2 py-1 text-xs font-medium text-white hover:bg-neutral-800"
+                          className="rounded border border-neutral-700 bg-neutral-900 px-2 py-1.5 text-xs font-medium text-white hover:bg-neutral-800 sm:py-1"
                         >
                           Cancel
                         </button>
@@ -371,7 +371,7 @@ export function CandidateDashboard({
                         disabled={isProcessing}
                         onClick={() => setConfirmRemoveId(candidate.id)}
                         aria-label={`Remove ${displayName}`}
-                        className="inline-flex items-center gap-1 rounded border border-neutral-700 bg-neutral-900 px-2 py-1 text-xs font-medium text-white hover:bg-neutral-800 disabled:opacity-50"
+                        className="inline-flex items-center gap-1 rounded border border-neutral-700 bg-neutral-900 px-2 py-1.5 text-xs font-medium text-white hover:bg-neutral-800 disabled:opacity-50 sm:py-1"
                       >
                         <X className="h-3.5 w-3.5" aria-hidden="true" />
                         Remove

@@ -237,6 +237,16 @@
   --y: -8px;
 }
 
+@media (max-width: 480px) {
+  .dropzone {
+    border-radius: 20px;
+  }
+
+  .trigger {
+    padding: 30px 16px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dropzone,
   .edge rect,

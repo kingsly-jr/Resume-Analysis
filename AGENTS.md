@@ -69,7 +69,7 @@ Do not alter these decisions without explicit user approval:
 ## 6. UI & Design Standards
 
 - Use clean, standard functional icons only where necessary. **Do not** add unneeded decorative icons, excessive symbols, sparkles icons, or unnecessary pill clutter.
-- Keep layouts responsive, readable, and accessible.
+- **Responsive Design Across All Devices (Mandatory):** Every page, modal, form, dropzone, and dashboard must be responsive across mobile (`320px+`), tablet (`640px+`), and desktop (`1024px+`) viewports with zero horizontal overflow, touch-friendly controls, wrapping action bars, and fluid grids/containers.
 
 ---
 
