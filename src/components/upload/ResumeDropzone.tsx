@@ -1,14 +1,23 @@
 "use client";
 
 import {
+  useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ChangeEvent,
-  type ClipboardEvent,
   type DragEvent,
   type KeyboardEvent,
 } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import {
+  AnimatePresence,
+  animate,
+  motion,
+  useMotionTemplate,
+  useMotionValue,
+  useReducedMotion,
+  useSpring,
+} from "motion/react";
 import { AlertCircle, ArrowUp, FileText, X } from "lucide-react";
 import { MAX_PDF_SIZE_LABEL } from "@/lib/config/ai";
 import {
@@ -16,6 +25,7 @@ import {
   validatePdfFile,
   type PdfFileValidationSuccess,
 } from "@/lib/validation/pdf";
+import styles from "@/components/upload/resume-dropzone.module.css";
 
 interface StageResult {
   ok: boolean;
@@ -29,6 +39,9 @@ interface ResumeDropzoneProps {
   isSubmitting?: boolean;
 }
 
+const PERIOD = 7;
+const SHAKE = { x: [0, -7, 6, -4, 3, -1.5, 0] };
+
 export function ResumeDropzone({
   onAnalyzeCandidates,
   onQueueCandidates,
@@ -36,14 +49,70 @@ export function ResumeDropzone({
   isSubmitting = false,
 }: ResumeDropzoneProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const prefersReducedMotion = useReducedMotion();
+  const zoneRef = useRef<HTMLDivElement | null>(null);
+  const edgeRef = useRef<SVGRectElement | null>(null);
+  const dragDepth = useRef(0);
+  const prefersReducedMotion = !!useReducedMotion();
+
   const [isDragging, setIsDragging] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focusWithin, setFocusWithin] = useState(false);
   const [isValidating, setIsValidating] = useState(false);
   const [stagedFiles, setStagedFiles] = useState<PdfFileValidationSuccess[]>(
     []
   );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+
+  const pointerX = useMotionValue(50);
+  const pointerY = useMotionValue(50);
+  const glowSpring = { stiffness: 260, damping: 32, mass: 0.8 };
+  const glowX = useSpring(pointerX, glowSpring);
+  const glowY = useSpring(pointerY, glowSpring);
+  const edgeLight = useMotionTemplate`radial-gradient(180px circle at ${glowX}% ${glowY}%, #ffffff, transparent 70%)`;
+  const washLight = useMotionTemplate`radial-gradient(260px circle at ${glowX}% ${glowY}%, rgba(255, 255, 255, 0.06), transparent 70%)`;
+
+  const shakeZone = () => {
+    if (!prefersReducedMotion && zoneRef.current) {
+      animate(zoneRef.current, SHAKE, { duration: 0.42, ease: "easeOut" });
+    }
+  };
+
+  useLayoutEffect(() => {
+    const zone = zoneRef.current;
+    const edge = edgeRef.current;
+    if (!zone || !edge) {
+      return;
+    }
+
+    const fit = () => {
+      const width = zone.offsetWidth - 1;
+      const height = zone.offsetHeight - 1;
+      const radius = Math.max(
+        0,
+        Math.min(
+          parseFloat(getComputedStyle(zone).borderTopLeftRadius) - 0.5,
+          width / 2,
+          height / 2
+        )
+      );
+      const perimeter =
+        2 * (width + height) - 8 * radius + 2 * Math.PI * radius;
+      edge.setAttribute("rx", String(radius));
+      edge.setAttribute(
+        "pathLength",
+        String(Math.max(8, Math.round(perimeter / PERIOD)) * PERIOD)
+      );
+    };
+
+    fit();
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? undefined
+        : new ResizeObserver(fit);
+    observer?.observe(zone);
+    return () => observer?.disconnect();
+  }, []);
 
   const processIncomingFiles = async (fileList: FileList | File[]) => {
     const incoming = Array.from(fileList);
@@ -85,6 +154,7 @@ export function ResumeDropzone({
 
       if (errors.length > 0) {
         setErrorMessage(errors.join(" "));
+        shakeZone();
       }
     } finally {
       setIsValidating(false);
@@ -94,49 +164,61 @@ export function ResumeDropzone({
     }
   };
 
+  const processRef = useRef(processIncomingFiles);
+  useLayoutEffect(() => {
+    processRef.current = processIncomingFiles;
+  });
+
+  const pasteArmed = hovered || focusWithin;
+  useEffect(() => {
+    if (!pasteArmed) {
+      return;
+    }
+    const onPaste = (event: globalThis.ClipboardEvent) => {
+      const files = event.clipboardData?.files;
+      if (!files?.length) {
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      if (
+        target?.closest(
+          "input:not([type=file]), textarea, [contenteditable='true']"
+        )
+      ) {
+        return;
+      }
+      event.preventDefault();
+      void processRef.current(files);
+    };
+    document.addEventListener("paste", onPaste);
+    return () => document.removeEventListener("paste", onPaste);
+  }, [pasteArmed]);
+
+  const trackPointer = (event: DragEvent<HTMLDivElement>) => {
+    const zone = zoneRef.current;
+    if (!zone) {
+      return;
+    }
+    const box = zone.getBoundingClientRect();
+    const x = ((event.clientX - box.left) / Math.max(1, box.width)) * 100;
+    const y = ((event.clientY - box.top) / Math.max(1, box.height)) * 100;
+    if (prefersReducedMotion || !isDragging) {
+      pointerX.jump(x);
+      pointerY.jump(y);
+      glowX.jump(x);
+      glowY.jump(y);
+    } else {
+      pointerX.set(x);
+      pointerY.set(y);
+    }
+  };
+
+  const carriesFiles = (event: DragEvent<HTMLDivElement>) =>
+    Array.from(event.dataTransfer?.types ?? []).includes("Files");
+
   const handleInputChange = (event: ChangeEvent<HTMLInputElement>) => {
     if (event.target.files) {
       void processIncomingFiles(event.target.files);
-    }
-  };
-
-  const handleDragOver = (event: DragEvent<HTMLButtonElement>) => {
-    event.preventDefault();
-    event.stopPropagation();
-    if (!isDragging) {
-      setIsDragging(true);
-    }
-  };
-
-  const handleDragLeave = (event: DragEvent<HTMLButtonElement>) => {
-    event.preventDefault();
-    event.stopPropagation();
-    setIsDragging(false);
-  };
-
-  const handleDrop = (event: DragEvent<HTMLButtonElement>) => {
-    event.preventDefault();
-    event.stopPropagation();
-    setIsDragging(false);
-    if (event.dataTransfer.files?.length) {
-      void processIncomingFiles(event.dataTransfer.files);
-    }
-  };
-
-  const handlePaste = (event: ClipboardEvent<HTMLElement>) => {
-    const target = event.target as HTMLElement | null;
-    if (
-      target &&
-      (target.tagName === "INPUT" ||
-        target.tagName === "TEXTAREA" ||
-        target.isContentEditable)
-    ) {
-      return;
-    }
-    const files = event.clipboardData?.files;
-    if (files && files.length > 0) {
-      event.preventDefault();
-      void processIncomingFiles(files);
     }
   };
 
@@ -175,6 +257,7 @@ export function ResumeDropzone({
       setErrorMessage(
         result.errorMessage ?? "Unable to add resume(s) to current session."
       );
+      shakeZone();
       return;
     }
 
@@ -190,8 +273,15 @@ export function ResumeDropzone({
   return (
     <section
       aria-label="Resume PDF upload"
-      onPaste={handlePaste}
-      className="mx-auto w-full max-w-2xl rounded-2xl border border-neutral-800 bg-neutral-950 p-5 sm:p-6"
+      className={styles.wrapper}
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
+      onFocus={() => setFocusWithin(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          setFocusWithin(false);
+        }
+      }}
     >
       {onClose ? (
         <div className="mb-3 flex justify-end">
@@ -214,59 +304,91 @@ export function ResumeDropzone({
         accept=".pdf,application/pdf"
         multiple
         tabIndex={-1}
+        aria-hidden="true"
         onChange={handleInputChange}
         disabled={busy}
         className="sr-only"
       />
 
-      {/* Centered Arc FileDropzone matching Image 1 */}
-      <button
-        type="button"
-        disabled={busy}
-        onClick={() => inputRef.current?.click()}
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-        onDrop={handleDrop}
-        className={`group flex w-full cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-6 py-12 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black disabled:cursor-not-allowed disabled:opacity-60 ${
-          isDragging
-            ? "border-white bg-neutral-900"
-            : "border-neutral-800 bg-black/50 hover:border-neutral-600 hover:bg-neutral-900/60"
-        }`}
-      >
-        {/* 3-card fanned document stack from Image 1 */}
-        <motion.div
-          aria-hidden="true"
-          animate={
-            prefersReducedMotion
-              ? undefined
-              : { y: isDragging ? -4 : 0, scale: isDragging ? 1.04 : 1 }
+      {/* Single-border Arc FileDropzone with perimeter SVG dashed edge + pointer glow */}
+      <div
+        ref={zoneRef}
+        className={`${styles.dropzone} ${isDragging ? styles.dragging : ""}`}
+        onDragEnter={(event) => {
+          if (!carriesFiles(event)) return;
+          event.preventDefault();
+          if (!dragDepth.current) trackPointer(event);
+          dragDepth.current += 1;
+          setIsDragging(true);
+        }}
+        onDragOver={(event) => {
+          if (!carriesFiles(event)) return;
+          event.preventDefault();
+          event.dataTransfer.dropEffect = "copy";
+          trackPointer(event);
+        }}
+        onDragLeave={(event) => {
+          if (!carriesFiles(event)) return;
+          dragDepth.current = Math.max(0, dragDepth.current - 1);
+          if (!dragDepth.current) setIsDragging(false);
+        }}
+        onDrop={(event) => {
+          event.preventDefault();
+          dragDepth.current = 0;
+          setIsDragging(false);
+          if (event.dataTransfer.files?.length) {
+            void processIncomingFiles(event.dataTransfer.files);
           }
-          transition={{ type: "spring", stiffness: 320, damping: 24 }}
-          className="relative mb-4 flex h-12 w-20 items-center justify-center"
-        >
-          <span className="absolute h-10 w-8 -translate-x-3.5 translate-y-0.5 -rotate-12 rounded-md border border-neutral-800 bg-neutral-900" />
-          <span className="absolute h-10 w-8 translate-x-3.5 translate-y-0.5 rotate-12 rounded-md border border-neutral-800 bg-neutral-900" />
-          <span className="relative z-10 flex h-11 w-9 flex-col items-center justify-center gap-1 rounded-md border border-neutral-700 bg-neutral-900">
-            <span className="h-0.5 w-4 rounded-full bg-neutral-500" />
-            <ArrowUp className="h-3.5 w-3.5 text-white" />
-          </span>
-        </motion.div>
+        }}
+      >
+        <motion.span
+          className={styles.wash}
+          style={{ backgroundImage: washLight }}
+          aria-hidden="true"
+        />
+        <svg className={styles.edge} aria-hidden="true">
+          <rect ref={edgeRef} width="100%" height="100%" rx={23.5} pathLength={1358} />
+        </svg>
+        <motion.span
+          className={styles.glow}
+          style={{ backgroundImage: edgeLight }}
+          aria-hidden="true"
+        />
 
-        <p className="text-sm font-semibold text-white">
-          {isValidating ? "Validating PDF files..." : "Add candidate resumes"}
-        </p>
-        <p className="mt-1 text-sm text-neutral-300">
-          Drop, paste, or choose files from your device
-        </p>
-        <p className="mt-1 text-xs text-neutral-500">
-          PDF resumes up to {MAX_PDF_SIZE_LABEL}.
-        </p>
-      </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => inputRef.current?.click()}
+          className={styles.trigger}
+        >
+          <span className={styles.sheets} aria-hidden="true">
+            <span className={styles.sheet} data-sheet="back" />
+            <span className={styles.sheet} data-sheet="side" />
+            <span className={styles.sheet} data-sheet="front">
+              <ArrowUp size={14} strokeWidth={2} />
+            </span>
+          </span>
+
+          <strong className="text-sm font-semibold text-white">
+            {isValidating
+              ? "Validating PDF files..."
+              : isDragging
+                ? "Drop to add resumes"
+                : "Add candidate resumes"}
+          </strong>
+          <span className="mt-1.5 text-sm text-neutral-300">
+            Drop, paste, or choose files from your device
+          </span>
+          <small className="mt-1.5 text-xs text-neutral-500">
+            PDF resumes up to {MAX_PDF_SIZE_LABEL}.
+          </small>
+        </button>
+      </div>
 
       {errorMessage ? (
         <div
           role="alert"
-          className="mt-4 flex items-start gap-2 rounded-md border border-red-900 bg-red-950/60 px-3.5 py-2.5 text-sm text-red-200"
+          className="mt-3 flex items-start gap-2 rounded-md border border-red-900 bg-red-950/60 px-3.5 py-2.5 text-sm text-red-200"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{errorMessage}</span>
@@ -278,8 +400,8 @@ export function ResumeDropzone({
       </div>
 
       {stagedFiles.length > 0 ? (
-        <div className="mt-4 space-y-3">
-          <ul className="divide-y divide-neutral-800 rounded-md border border-neutral-800 bg-black">
+        <div className="mt-3 space-y-3">
+          <ul className="divide-y divide-neutral-800 rounded-xl border border-neutral-800 bg-neutral-950">
             <AnimatePresence initial={false}>
               {stagedFiles.map((item) => (
                 <motion.li
