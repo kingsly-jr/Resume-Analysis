@@ -24,9 +24,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                 >
                   Zenyne TalentLens
                 </Link>
-                <span className="text-xs font-medium text-neutral-400">
-                  In-Memory Session Mode
-                </span>
               </div>
             </header>
 
