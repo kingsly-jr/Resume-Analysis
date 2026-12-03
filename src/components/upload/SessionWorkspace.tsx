@@ -76,28 +76,42 @@ export function SessionWorkspace() {
     setIsUploaderOpen(false);
   }, [clearSession]);
 
-  const showDropzone = candidates.length === 0 || isUploaderOpen;
+  const isEmptySession = candidates.length === 0;
+  const showDropzone = isEmptySession || isUploaderOpen;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
+      {isEmptySession ? (
+        <section className="mx-auto max-w-4xl pt-4 text-center">
+          <h1 className="text-3xl font-semibold leading-[1.15] tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
+            <span className="block">Turn PDF resumes into</span>
+            <span className="block">structured talent profiles.</span>
+          </h1>
+          <p className="mx-auto mt-3 max-w-2xl text-sm text-slate-600 sm:text-base">
+            Upload candidate resumes to extract skills, experience, and
+            education with Gemini AI in temporary browser memory.
+          </p>
+        </section>
+      ) : null}
+
       {showDropzone ? (
         <ResumeDropzone
           onAnalyzeCandidates={handleAnalyzeCandidates}
           onQueueCandidates={handleQueueCandidates}
-          onClose={
-            candidates.length > 0 ? () => setIsUploaderOpen(false) : undefined
-          }
+          onClose={!isEmptySession ? () => setIsUploaderOpen(false) : undefined}
         />
       ) : null}
 
-      <CandidateDashboard
-        candidates={candidates}
-        isUploaderOpen={showDropzone}
-        onAddMore={() => setIsUploaderOpen(true)}
-        onAnalyze={handleAnalyzeExisting}
-        onRemove={removeCandidate}
-        onClearSession={handleClearSession}
-      />
+      {!isEmptySession ? (
+        <CandidateDashboard
+          candidates={candidates}
+          isUploaderOpen={showDropzone}
+          onAddMore={() => setIsUploaderOpen(true)}
+          onAnalyze={handleAnalyzeExisting}
+          onRemove={removeCandidate}
+          onClearSession={handleClearSession}
+        />
+      ) : null}
     </div>
   );
 }

@@ -9,7 +9,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { AlertCircle, FileText, Upload, X } from "lucide-react";
+import { AlertCircle, ArrowUp, FileText, X } from "lucide-react";
 import { MAX_PDF_SIZE_LABEL } from "@/lib/config/ai";
 import {
   formatFileSize,
@@ -189,37 +189,23 @@ export function ResumeDropzone({
 
   return (
     <section
-      aria-labelledby="resume-upload-heading"
+      aria-label="Resume PDF upload"
       onPaste={handlePaste}
-      className="rounded-lg border border-slate-200 bg-white p-5"
+      className="mx-auto w-full max-w-2xl rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6"
     >
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1
-            id="resume-upload-heading"
-            className="text-lg font-semibold text-slate-900"
-          >
-            Add Resume PDFs
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Drop resume files here, paste from clipboard, or choose from your
-            device (max {MAX_PDF_SIZE_LABEL} each). PDFs are kept in browser
-            memory and sent to Google Gemini only when you analyze.
-          </p>
-        </div>
-
-        {onClose ? (
+      {onClose ? (
+        <div className="mb-3 flex justify-end">
           <button
             type="button"
             onClick={onClose}
             aria-label="Close upload section"
-            className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+            className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
             Close
           </button>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
 
       <input
         ref={inputRef}
@@ -233,7 +219,7 @@ export function ResumeDropzone({
         className="sr-only"
       />
 
-      {/* Arc FileDropzone generous button target */}
+      {/* Centered Arc FileDropzone matching Image 1 */}
       <button
         type="button"
         disabled={busy}
@@ -241,34 +227,39 @@ export function ResumeDropzone({
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        className={`group flex w-full cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed px-6 py-10 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${
+        className={`group flex w-full cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-6 py-12 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${
           isDragging
             ? "border-slate-900 bg-slate-100"
             : "border-slate-300 bg-slate-50/70 hover:border-slate-400 hover:bg-slate-100/70"
         }`}
       >
+        {/* 3-card fanned document stack from Image 1 */}
         <motion.div
+          aria-hidden="true"
           animate={
             prefersReducedMotion
               ? undefined
-              : { y: isDragging ? -4 : 0, scale: isDragging ? 1.05 : 1 }
+              : { y: isDragging ? -4 : 0, scale: isDragging ? 1.04 : 1 }
           }
           transition={{ type: "spring", stiffness: 320, damping: 24 }}
-          className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-xs"
+          className="relative mb-4 flex h-12 w-20 items-center justify-center"
         >
-          <Upload className="h-5 w-5" aria-hidden="true" />
+          <span className="absolute h-10 w-8 -translate-x-3.5 translate-y-0.5 -rotate-12 rounded-md border border-slate-200 bg-slate-100" />
+          <span className="absolute h-10 w-8 translate-x-3.5 translate-y-0.5 rotate-12 rounded-md border border-slate-200 bg-slate-100" />
+          <span className="relative z-10 flex h-11 w-9 flex-col items-center justify-center gap-1 rounded-md border border-slate-300 bg-white shadow-xs">
+            <span className="h-0.5 w-4 rounded-full bg-slate-300" />
+            <ArrowUp className="h-3.5 w-3.5 text-slate-700" />
+          </span>
         </motion.div>
 
-        <p className="mt-3 text-sm font-medium text-slate-900">
-          {isValidating
-            ? "Validating PDF files..."
-            : isDragging
-              ? "Drop PDF resume(s) to attach"
-              : "Drop files here or choose from your device"}
+        <p className="text-sm font-semibold text-slate-900">
+          {isValidating ? "Validating PDF files..." : "Add candidate resumes"}
         </p>
-        <p className="mt-1 text-xs text-slate-500">
-          PDF only (.pdf) • Up to {MAX_PDF_SIZE_LABEL} per file • Supports
-          multiple resumes
+        <p className="mt-1 text-sm text-slate-600">
+          Drop, paste, or choose files from your device
+        </p>
+        <p className="mt-1 text-xs text-slate-400">
+          PDF resumes up to {MAX_PDF_SIZE_LABEL}.
         </p>
       </button>
 
