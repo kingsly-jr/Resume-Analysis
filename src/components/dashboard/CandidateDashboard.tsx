@@ -2,15 +2,25 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { AlertCircle, FileText, RotateCw, Search, X } from "lucide-react";
+import {
+  AlertCircle,
+  FileText,
+  Plus,
+  RotateCw,
+  Search,
+  X,
+} from "lucide-react";
 import { mergeCandidateProfile } from "@/lib/candidate/merge-profile";
 import { filterSessionCandidates } from "@/lib/candidate/session-helpers";
 import { formatFileSize } from "@/lib/validation/pdf";
 import { StatusBadge } from "@/components/dashboard/StatusBadge";
+import { CircularBars } from "@/components/ui/CircularBars";
 import type { AnalysisStatus, CandidateSessionRecord } from "@/types/candidate";
 
 interface CandidateDashboardProps {
   candidates: CandidateSessionRecord[];
+  isUploaderOpen: boolean;
+  onAddMore: () => void;
   onAnalyze: (candidateId: string, file: File) => void;
   onRemove: (candidateId: string) => void;
   onClearSession: () => void;
@@ -18,6 +28,8 @@ interface CandidateDashboardProps {
 
 export function CandidateDashboard({
   candidates,
+  isUploaderOpen,
+  onAddMore,
   onAnalyze,
   onRemove,
   onClearSession,
@@ -69,39 +81,61 @@ export function CandidateDashboard({
         </div>
 
         {candidates.length > 0 ? (
-          confirmClearAll ? (
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-600">
-                Clear all {candidates.length} candidate(s)?
-              </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {!isUploaderOpen ? (
+              <div className="group relative inline-flex">
+                <button
+                  type="button"
+                  onClick={onAddMore}
+                  title="Add more"
+                  aria-label="Add more"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-800 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+                >
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <span
+                  role="tooltip"
+                  className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-slate-900 px-2 py-1 text-[11px] font-medium text-white opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+                >
+                  Add more
+                </span>
+              </div>
+            ) : null}
+
+            {confirmClearAll ? (
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-slate-600">
+                  Clear all {candidates.length} candidate(s)?
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClearSession();
+                    setConfirmClearAll(false);
+                    setConfirmRemoveId(null);
+                  }}
+                  className="rounded border border-red-300 bg-red-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-red-700"
+                >
+                  Confirm Clear
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmClearAll(false)}
+                  className="rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
               <button
                 type="button"
-                onClick={() => {
-                  onClearSession();
-                  setConfirmClearAll(false);
-                  setConfirmRemoveId(null);
-                }}
-                className="rounded border border-red-300 bg-red-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-red-700"
+                onClick={() => setConfirmClearAll(true)}
+                className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
               >
-                Confirm Clear
+                Clear Session
               </button>
-              <button
-                type="button"
-                onClick={() => setConfirmClearAll(false)}
-                className="rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
-              >
-                Cancel
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setConfirmClearAll(true)}
-              className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
-            >
-              Clear Session
-            </button>
-          )
+            )}
+          </div>
         ) : null}
       </div>
 
@@ -345,6 +379,15 @@ export function CandidateDashboard({
                     )}
                   </div>
                 </div>
+
+                {isProcessing ? (
+                  <div className="mt-3 flex items-center rounded-md border border-slate-200 bg-slate-50 px-3.5 py-3">
+                    <CircularBars
+                      size="sm"
+                      label="Analyzing resume with Google Gemini..."
+                    />
+                  </div>
+                ) : null}
 
                 {candidate.analysisStatus === "FAILED" &&
                 candidate.analysisError ? (

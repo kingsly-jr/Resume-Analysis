@@ -1,4 +1,4 @@
-# Development Guidelines
+# Zenyne TalentLens — Development Guidelines
 
 Related documents: [AGENTS.md](../AGENTS.md) | [ARCHITECTURE.md](./ARCHITECTURE.md) | [PRD.md](./PRD.md)
 
@@ -25,7 +25,7 @@ Related documents: [AGENTS.md](../AGENTS.md) | [ARCHITECTURE.md](./ARCHITECTURE.
   - `src/hooks/` — Shared client orchestration hooks (`useCandidateAnalysis.ts`).
   - `src/services/client/` — Browser API client (`analyze-resume.ts`).
   - `src/services/server/` — `'server-only'` Gemini SDK integration and rate limiting.
-  - `src/components/` — Focused, small UI components.
+  - `src/components/` — Focused, small UI components (`ui/CircularBars.tsx`, `upload/`, `dashboard/`, `candidate/`, `layout/`).
 
 ---
 

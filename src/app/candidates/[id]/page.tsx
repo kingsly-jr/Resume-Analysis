@@ -14,6 +14,7 @@ import { CandidateEditForm } from "@/components/candidate/CandidateEditForm";
 import { CandidateProfileView } from "@/components/candidate/CandidateProfileView";
 import { ResumePreviewModal } from "@/components/candidate/ResumePreviewModal";
 import { StatusBadge } from "@/components/dashboard/StatusBadge";
+import { CircularBars } from "@/components/ui/CircularBars";
 import type { ExtractedCandidateData } from "@/types/candidate";
 
 export default function CandidateDetailPage() {
@@ -177,6 +178,15 @@ export default function CandidateDetailPage() {
             )}
           </div>
         </div>
+
+        {isProcessing ? (
+          <div className="mt-4 flex items-center rounded border border-slate-200 bg-slate-50 px-3.5 py-3">
+            <CircularBars
+              size="sm"
+              label="Analyzing resume with Google Gemini..."
+            />
+          </div>
+        ) : null}
 
         {candidate.analysisStatus === "FAILED" && candidate.analysisError ? (
           <div

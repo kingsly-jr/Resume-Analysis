@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useCandidateSession } from "@/context/CandidateSessionContext";
 import { useCandidateAnalysis } from "@/hooks/useCandidateAnalysis";
 import type { PdfFileValidationSuccess } from "@/lib/validation/pdf";
@@ -11,26 +11,42 @@ export function SessionWorkspace() {
   const { candidates, addCandidate, removeCandidate, clearSession } =
     useCandidateSession();
   const { runAnalysis } = useCandidateAnalysis();
+  const [isUploaderOpen, setIsUploaderOpen] = useState(false);
 
-  const stageCandidate = useCallback(
-    (validated: PdfFileValidationSuccess, startAnalysis: boolean) => {
-      const result = addCandidate({
-        file: validated.file,
-        fileName: validated.fileName,
-        fileSize: validated.fileSize,
-        mimeType: validated.mimeType,
-        sha256: validated.sha256,
-      });
+  const stageCandidates = useCallback(
+    (items: PdfFileValidationSuccess[], startAnalysis: boolean) => {
+      const duplicates: string[] = [];
+      let addedCount = 0;
 
-      if (!result.ok) {
-        return {
-          ok: false,
-          errorMessage: `"${result.existingCandidate.resumeMeta.fileName}" is already in the current session.`,
-        };
+      for (const validated of items) {
+        const result = addCandidate({
+          file: validated.file,
+          fileName: validated.fileName,
+          fileSize: validated.fileSize,
+          mimeType: validated.mimeType,
+          sha256: validated.sha256,
+        });
+
+        if (!result.ok) {
+          duplicates.push(result.existingCandidate.resumeMeta.fileName);
+          continue;
+        }
+
+        addedCount += 1;
+        if (startAnalysis) {
+          void runAnalysis(result.candidate.id, result.candidate.resumeFile);
+        }
       }
 
-      if (startAnalysis) {
-        void runAnalysis(result.candidate.id, result.candidate.resumeFile);
+      if (addedCount > 0) {
+        setIsUploaderOpen(false);
+      }
+
+      if (duplicates.length > 0 && addedCount === 0) {
+        return {
+          ok: false,
+          errorMessage: `Already in the current session: ${duplicates.join(", ")}.`,
+        };
       }
 
       return { ok: true };
@@ -38,14 +54,14 @@ export function SessionWorkspace() {
     [addCandidate, runAnalysis]
   );
 
-  const handleAnalyzeCandidate = useCallback(
-    (validated: PdfFileValidationSuccess) => stageCandidate(validated, true),
-    [stageCandidate]
+  const handleAnalyzeCandidates = useCallback(
+    (items: PdfFileValidationSuccess[]) => stageCandidates(items, true),
+    [stageCandidates]
   );
 
-  const handleQueueCandidate = useCallback(
-    (validated: PdfFileValidationSuccess) => stageCandidate(validated, false),
-    [stageCandidate]
+  const handleQueueCandidates = useCallback(
+    (items: PdfFileValidationSuccess[]) => stageCandidates(items, false),
+    [stageCandidates]
   );
 
   const handleAnalyzeExisting = useCallback(
@@ -55,18 +71,32 @@ export function SessionWorkspace() {
     [runAnalysis]
   );
 
+  const handleClearSession = useCallback(() => {
+    clearSession();
+    setIsUploaderOpen(false);
+  }, [clearSession]);
+
+  const showDropzone = candidates.length === 0 || isUploaderOpen;
+
   return (
     <div className="space-y-6">
-      <ResumeDropzone
-        onAnalyzeCandidate={handleAnalyzeCandidate}
-        onQueueCandidate={handleQueueCandidate}
-      />
+      {showDropzone ? (
+        <ResumeDropzone
+          onAnalyzeCandidates={handleAnalyzeCandidates}
+          onQueueCandidates={handleQueueCandidates}
+          onClose={
+            candidates.length > 0 ? () => setIsUploaderOpen(false) : undefined
+          }
+        />
+      ) : null}
 
       <CandidateDashboard
         candidates={candidates}
+        isUploaderOpen={showDropzone}
+        onAddMore={() => setIsUploaderOpen(true)}
         onAnalyze={handleAnalyzeExisting}
         onRemove={removeCandidate}
-        onClearSession={clearSession}
+        onClearSession={handleClearSession}
       />
     </div>
   );

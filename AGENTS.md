@@ -1,6 +1,6 @@
 # AGENTS.md — AI Coding Agent Instructions
 
-This file is the primary instruction source for all AI coding agents working in the **AI Resume Analysis & Candidate Management System** repository (`e:\Resume Analysis`).
+This file is the primary instruction source for all AI coding agents working in the **Zenyne TalentLens** (AI Resume Analysis & Candidate Management System) repository (`e:\Resume Analysis`).
 
 ---
 

@@ -1,6 +1,6 @@
-# AI Resume Analysis & Candidate Management System
+# Zenyne TalentLens
 
-A **stateless, database-free** Next.js App Router full-stack application for recruiters to validate and upload candidate PDF resumes, analyze them securely with Google Gemini (`@google/genai`), and manage temporary candidate profiles in browser memory (`React useState`) during an active session.
+A **stateless, database-free** Next.js App Router full-stack AI resume analysis and candidate management application for recruiters to validate and upload candidate PDF resumes, analyze them securely with Google Gemini (`@google/genai`), and manage temporary candidate profiles in browser memory (`React useState`) during an active session.
 
 > **Architecture Note:** There is **no database, no IndexedDB, no `localStorage`/`sessionStorage`, and no separate backend server**. Next.js Route Handlers act solely as a stateless server-side API boundary for Google Gemini requests, while candidate profiles and `File` references exist only in temporary application memory and clear automatically when you refresh or close the browser.
 
@@ -9,8 +9,8 @@ A **stateless, database-free** Next.js App Router full-stack application for rec
 ## Implemented Features & Routes
 
 - **`/` (`SessionWorkspace`):**
-  - **PDF Selection & Validation (`ResumeDropzone`):** Drag-and-drop or file picker via the browser File API with client + server validation (`.pdf` extension, MIME type, non-empty check, 10 MB cap, `%PDF-` magic bytes, `%%EOF` marker, and SHA-256 deduplication within the active session).
-  - **Temporary Candidate Dashboard (`CandidateDashboard`):** Displays active-session candidates stored in React `useState` (`CandidateSessionContext`) with live search, status filter (`PENDING`, `PROCESSING`, `COMPLETED`, `FAILED`), confirmation-gated candidate removal, and confirmation-gated session reset.
+  - **PDF Selection & Validation (`ResumeDropzone`):** Full-width Arc-style file dropzone supporting drag-and-drop, file picker, clipboard paste, and multiple PDFs with client + server validation (`.pdf` extension, MIME type, non-empty check, 10 MB cap, `%PDF-` magic bytes, `%%EOF` marker, and SHA-256 deduplication within the active session). Automatically collapses after a resume is added, and can be reopened anytime via the dashboard **`+`** (`"Add more"`) button.
+  - **Temporary Candidate Dashboard (`CandidateDashboard`):** Displays active-session candidates stored in React `useState` (`CandidateSessionContext`) with **`CircularBars`** pulsing ring progress during analysis, live search, status filter (`PENDING`, `PROCESSING`, `COMPLETED`, `FAILED`), confirmation-gated candidate removal, and confirmation-gated session reset.
 - **`/candidates/[id]` (`CandidateDetailPage`):**
   - **9-Section Profile View (`CandidateProfileView`):** Personal info (with `http`/`https`-only link sanitization), education, work experience, technical skills, projects, achievements, experience summary, resume details, and AI analysis diagnostics/warnings—with `AI Extracted` vs. `Recruiter Edited` provenance labels and original AI comparison toggle.
   - **Manual Profile Editor (`CandidateEditForm`):** Edit all 7 candidate sections in memory while keeping `aiAnalysis` and `recruiterCorrections` separate so reanalysis never overwrites manual edits, plus a reset-to-AI action.
@@ -29,7 +29,7 @@ A **stateless, database-free** Next.js App Router full-stack application for rec
 - **Styling:** Tailwind CSS v4
 - **Runtime & Package Manager:** Bun (`bun`, never `npm`)
 - **AI SDK & Validation:** `@google/genai` (server-only) + `zod`
-- **Icons:** `lucide-react` (minimal functional icons only)
+- **Icons & Motion:** `lucide-react` (minimal functional icons only) + `motion` (`motion/react` for `ResumeDropzone` and `CircularBars`)
 - **State Management:** React `useState` / Context (`CandidateSessionContext` — in-memory only, zero persistence)
 
 ---

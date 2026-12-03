@@ -1,4 +1,4 @@
-# Product Requirements Document (PRD)
+# Zenyne TalentLens — Product Requirements Document (PRD)
 
 Related documents: [PROJECT_OVERVIEW.md](./PROJECT_OVERVIEW.md) | [ARCHITECTURE.md](./ARCHITECTURE.md) | [DEVELOPMENT_GUIDELINES.md](./DEVELOPMENT_GUIDELINES.md)
 
@@ -6,8 +6,8 @@ Related documents: [PROJECT_OVERVIEW.md](./PROJECT_OVERVIEW.md) | [ARCHITECTURE.
 
 ## 1. User Workflows
 
-1. **Select & Validate Resume (Phase 1):** Recruiter selects or drags/drops a PDF resume via the File API → client validates format, magic bytes, EOF marker, and size (<= 10 MB) → recruiter reviews file name/size, can clear/replace it, and adds it to the active in-memory session (`PENDING`).
-2. **Analyze Resume with Gemini (Phase 2):** Recruiter initiates analysis → status updates to `PROCESSING` → PDF is posted to `/api/resumes/analyze` → Gemini extracts structured data → validated JSON is stored in React state (`COMPLETED`) or error details are recorded (`FAILED`) with 1-click retry.
+1. **Select & Validate Resume:** Recruiter selects, drops, or pastes one or more PDF resumes via the File API dropzone → client validates format, magic bytes, EOF marker, and size (<= 10 MB) → recruiter reviews staged files, removes/queues/analyzes them → upload section collapses automatically after adding resumes, with a **`+`** (`"Add more"`) button in the dashboard to add more resumes anytime.
+2. **Analyze Resume with Gemini:** Recruiter initiates analysis → status updates to `PROCESSING` with a **`CircularBars`** circular progress indicator → PDF is posted to `/api/resumes/analyze` → Gemini extracts structured data → validated JSON is stored in React state (`COMPLETED`) or error details are recorded (`FAILED`) with 1-click retry.
 3. **Manage Session Candidates (Phase 3):** Recruiter searches/filters active-session candidates on the dashboard → opens `/candidates/[id]` → reviews 9 profile sections, previews original PDF via temporary revoked Blob URL, edits fields manually while preserving original AI extraction, reanalyzes from the in-memory `File` without losing manual edits, or removes candidate / clears entire session.
 4. **Session Termination:** Refreshing or closing the browser clears all candidate profiles and `File` references immediately.
 
