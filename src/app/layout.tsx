@@ -65,7 +65,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="min-h-screen bg-black text-white">
         <CandidateSessionProvider>
           <div className="flex min-h-screen flex-col overflow-x-clip">
-            <header className="border-b border-neutral-800 bg-black">
+            <header className="sticky top-0 z-40 border-b border-neutral-800 bg-black/90 backdrop-blur-md">
               <div className="flex w-full flex-col gap-3 px-4 py-3.5 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
                 <Link
                   href="/"
