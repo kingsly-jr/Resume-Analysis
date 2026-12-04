@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { FeaturesSection } from "@/components/landing/FeaturesSection";
+import { WhyUsSection } from "@/components/landing/WhyUsSection";
 import { ResumeCoachSection } from "@/components/landing/ResumeCoachSection";
 import { AiInterviewProcessSection } from "@/components/landing/AiInterviewProcessSection";
 import { FaqSection } from "@/components/landing/FaqSection";
@@ -54,7 +54,7 @@ export function HomeLandingView() {
       </section>
 
       <div className="space-y-14 border-t border-neutral-900 pt-10">
-        <FeaturesSection />
+        <WhyUsSection />
         <ResumeCoachSection showCta />
         <AiInterviewProcessSection showCta />
         <FaqSection />

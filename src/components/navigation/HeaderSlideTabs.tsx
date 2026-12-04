@@ -15,10 +15,10 @@ export interface HeaderNavItem {
 
 export const HEADER_NAV_ITEMS: readonly HeaderNavItem[] = [
   {
-    label: "Features",
-    sectionId: "features",
-    href: "/#features",
-    routeHref: "/features",
+    label: "Why Us",
+    sectionId: "why-us",
+    href: "/#why-us",
+    routeHref: "/why-us",
   },
   {
     label: "Resume Coach",
