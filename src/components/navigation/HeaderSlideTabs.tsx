@@ -10,7 +10,7 @@ export interface HeaderNavItem {
   label: string;
   sectionId: string;
   href: string;
-  routeHref: string;
+  routeHref?: string;
 }
 
 export const HEADER_NAV_ITEMS: readonly HeaderNavItem[] = [
@@ -18,7 +18,6 @@ export const HEADER_NAV_ITEMS: readonly HeaderNavItem[] = [
     label: "Why Us",
     sectionId: "why-us",
     href: "/#why-us",
-    routeHref: "/why-us",
   },
   {
     label: "Resume Coach",
@@ -36,7 +35,6 @@ export const HEADER_NAV_ITEMS: readonly HeaderNavItem[] = [
     label: "FAQ",
     sectionId: "faq",
     href: "/#faq",
-    routeHref: "/faq",
   },
 ] as const;
 
@@ -65,7 +63,9 @@ export function HeaderSlideTabs() {
   const [position, setPosition] = useState<CursorPosition>(HIDDEN_CURSOR);
 
   const routeSelectedIndex = HEADER_NAV_ITEMS.findIndex(
-    (item) => pathname === item.routeHref || pathname.startsWith(`${item.routeHref}/`)
+    (item) =>
+      Boolean(item.routeHref) &&
+      (pathname === item.routeHref || pathname.startsWith(`${item.routeHref}/`))
   );
 
   const selectedIndex = pathname === "/" ? activeHomeIndex : routeSelectedIndex;

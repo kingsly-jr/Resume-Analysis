@@ -16,7 +16,7 @@ const stringList = z
     items.map((item) => item.trim()).filter((item) => item.length > 0)
   );
 
-export const PersonalInfoSchema = z.object({
+const PersonalInfoSchema = z.object({
   fullName: nullableString,
   email: nullableString,
   phone: nullableString,
@@ -26,7 +26,7 @@ export const PersonalInfoSchema = z.object({
   portfolioUrl: nullableString,
 });
 
-export const EducationEntrySchema = z.object({
+const EducationEntrySchema = z.object({
   degree: nullableString,
   institution: nullableString,
   fieldOfStudy: nullableString,
@@ -34,7 +34,7 @@ export const EducationEntrySchema = z.object({
   gradeOrCgpa: nullableString,
 });
 
-export const WorkExperienceEntrySchema = z.object({
+const WorkExperienceEntrySchema = z.object({
   company: nullableString,
   jobTitle: nullableString,
   duration: nullableString,
@@ -44,7 +44,7 @@ export const WorkExperienceEntrySchema = z.object({
   achievements: stringList,
 });
 
-export const TechnicalSkillsSchema = z.object({
+const TechnicalSkillsSchema = z.object({
   programmingLanguages: stringList,
   frameworks: stringList,
   libraries: stringList,
@@ -53,7 +53,7 @@ export const TechnicalSkillsSchema = z.object({
   platformsAndTechnologies: stringList,
 });
 
-export const ProjectEntrySchema = z.object({
+const ProjectEntrySchema = z.object({
   name: nullableString,
   description: nullableString,
   technologies: stringList,
@@ -61,7 +61,7 @@ export const ProjectEntrySchema = z.object({
   achievements: stringList,
 });
 
-export const AchievementsSchema = z.object({
+const AchievementsSchema = z.object({
   certifications: stringList,
   awards: stringList,
   publications: stringList,
@@ -69,14 +69,14 @@ export const AchievementsSchema = z.object({
   other: stringList,
 });
 
-export const ExperienceSummarySchema = z.object({
+const ExperienceSummarySchema = z.object({
   totalProfessionalExperience: nullableString,
   totalYearsEstimate: z.number().min(0).max(80).nullable(),
   relevantExperience: nullableString,
   levelClassification: z.enum(["FRESHER", "EXPERIENCED", "UNCLEAR"]),
 });
 
-export const ExtractedCandidateSchema: z.ZodType<ExtractedCandidateData> =
+const ExtractedCandidateSchema: z.ZodType<ExtractedCandidateData> =
   z.object({
     personalInfo: PersonalInfoSchema,
     education: z.array(EducationEntrySchema),
@@ -87,7 +87,7 @@ export const ExtractedCandidateSchema: z.ZodType<ExtractedCandidateData> =
     experienceSummary: ExperienceSummarySchema,
   });
 
-export const GeminiDiagnosticsSchema = z.object({
+const GeminiDiagnosticsSchema = z.object({
   confidence: z.enum(["HIGH", "MEDIUM", "LOW"]),
   isLikelyScannedOrUnreadable: z.boolean(),
   missingFields: stringList,
@@ -95,14 +95,10 @@ export const GeminiDiagnosticsSchema = z.object({
   warnings: stringList,
 });
 
-export const GeminiExtractionPayloadSchema = z.object({
+const GeminiExtractionPayloadSchema = z.object({
   extracted: ExtractedCandidateSchema,
   diagnostics: GeminiDiagnosticsSchema,
 });
-
-export type GeminiExtractionPayload = z.infer<
-  typeof GeminiExtractionPayloadSchema
->;
 
 export interface ValidatedResumeExtraction {
   analysis: ExtractedCandidateData;

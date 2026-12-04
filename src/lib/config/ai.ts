@@ -17,4 +17,3 @@ export const GEMINI_FALLBACK_MODELS = [
 ] as const;
 
 export const GEMINI_ATTEMPT_TIMEOUT_MS = 35_000;
-export const GEMINI_REQUEST_TIMEOUT_MS = 75_000;
