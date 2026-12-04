@@ -66,16 +66,14 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <CandidateSessionProvider>
           <div className="flex min-h-screen flex-col overflow-x-clip">
             <header className="sticky top-0 z-40 border-b border-neutral-800 bg-black/90 backdrop-blur-md">
-              <div className="flex w-full flex-col gap-3 px-4 py-3.5 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+              <div className="relative flex w-full items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
                 <Link
                   href="/"
-                  className="w-fit shrink-0 text-base font-semibold tracking-tight text-white hover:text-neutral-300"
+                  className="shrink-0 text-base font-semibold tracking-tight text-white hover:text-neutral-300"
                 >
                   Zenyne TalentLens
                 </Link>
-                <div className="flex w-full justify-start lg:w-auto lg:justify-end">
-                  <HeaderSlideTabs />
-                </div>
+                <HeaderSlideTabs />
               </div>
             </header>
 

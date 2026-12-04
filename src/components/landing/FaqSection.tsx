@@ -90,7 +90,7 @@ export function FaqSection({ items = TALENTLENS_FAQ_ITEMS }: FaqSectionProps) {
     <section
       id="faq"
       aria-labelledby={`${baseId}-heading`}
-      className="mx-auto w-full max-w-3xl scroll-mt-28 pt-4 pb-6 sm:scroll-mt-24"
+      className="mx-auto w-full max-w-3xl scroll-mt-24 pt-4 pb-6"
     >
       <div className="text-center">
         <h2

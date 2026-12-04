@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type MouseEvent } from "react";
 import { motion, useReducedMotion } from "motion/react";
+import { Menu, X } from "lucide-react";
 
 export interface HeaderNavItem {
   label: string;
@@ -14,10 +15,10 @@ export interface HeaderNavItem {
 
 export const HEADER_NAV_ITEMS: readonly HeaderNavItem[] = [
   {
-    label: "How It Works",
-    sectionId: "how-it-works",
-    href: "/#how-it-works",
-    routeHref: "/how-it-works",
+    label: "Features",
+    sectionId: "features",
+    href: "/#features",
+    routeHref: "/features",
   },
   {
     label: "Resume Coach",
@@ -53,11 +54,14 @@ const HIDDEN_CURSOR: CursorPosition = {
 
 export function HeaderSlideTabs() {
   const pathname = usePathname();
+  const mobileMenuId = useId();
   const prefersReducedMotion = useReducedMotion();
+  const listRef = useRef<HTMLUListElement | null>(null);
   const tabsRef = useRef<Array<HTMLLIElement | null>>([]);
   const isClickScrollingRef = useRef(false);
   const scrollUnlockTimeoutRef = useRef<number | null>(null);
   const [activeHomeIndex, setActiveHomeIndex] = useState(-1);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [position, setPosition] = useState<CursorPosition>(HIDDEN_CURSOR);
 
   const routeSelectedIndex = HEADER_NAV_ITEMS.findIndex(
@@ -73,7 +77,7 @@ export function HeaderSlideTabs() {
     }
 
     const targetTab = tabsRef.current[index];
-    if (!targetTab) {
+    if (!targetTab || targetTab.offsetWidth === 0) {
       return;
     }
 
@@ -91,11 +95,36 @@ export function HeaderSlideTabs() {
 
     const handleResize = () => moveCursorToIndex(selectedIndex);
     window.addEventListener("resize", handleResize);
+
+    const observer =
+      typeof ResizeObserver !== "undefined" && listRef.current
+        ? new ResizeObserver(() => moveCursorToIndex(selectedIndex))
+        : null;
+    if (observer && listRef.current) {
+      observer.observe(listRef.current);
+    }
+
     return () => {
       window.cancelAnimationFrame(frame);
       window.removeEventListener("resize", handleResize);
+      observer?.disconnect();
     };
   }, [moveCursorToIndex, selectedIndex]);
+
+  useEffect(() => {
+    if (!isMobileMenuOpen) {
+      return;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsMobileMenuOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isMobileMenuOpen]);
 
   useEffect(() => {
     if (pathname !== "/") {
@@ -113,7 +142,7 @@ export function HeaderSlideTabs() {
         return;
       }
 
-      const activationOffset = 148;
+      const activationOffset = 128;
       if (firstEl.getBoundingClientRect().top > window.innerHeight * 0.45) {
         setActiveHomeIndex(-1);
         return;
@@ -123,7 +152,10 @@ export function HeaderSlideTabs() {
       for (let i = 0; i < HEADER_NAV_ITEMS.length; i += 1) {
         const el = document.getElementById(HEADER_NAV_ITEMS[i].sectionId);
         if (!el) continue;
-        if (el.getBoundingClientRect().top <= activationOffset + window.innerHeight * 0.25) {
+        if (
+          el.getBoundingClientRect().top <=
+          activationOffset + window.innerHeight * 0.25
+        ) {
           currentIndex = i;
         }
       }
@@ -164,6 +196,8 @@ export function HeaderSlideTabs() {
     item: HeaderNavItem,
     index: number
   ) => {
+    setIsMobileMenuOpen(false);
+
     if (pathname !== "/") {
       return;
     }
@@ -190,51 +224,104 @@ export function HeaderSlideTabs() {
   };
 
   return (
-    <nav aria-label="Primary sections" className="max-w-full">
-      <ul className="relative flex w-fit max-w-full items-center overflow-x-auto rounded-full border border-neutral-700 bg-neutral-950 p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {HEADER_NAV_ITEMS.map((item, index) => {
-          const isActive = index === selectedIndex;
+    <>
+      <button
+        type="button"
+        onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+        aria-expanded={isMobileMenuOpen}
+        aria-controls={mobileMenuId}
+        aria-label={
+          isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu"
+        }
+        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-neutral-800 bg-neutral-950 text-white transition-colors hover:border-neutral-600 hover:bg-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white md:hidden"
+      >
+        {isMobileMenuOpen ? (
+          <X className="h-5 w-5" aria-hidden="true" />
+        ) : (
+          <Menu className="h-5 w-5" aria-hidden="true" />
+        )}
+      </button>
 
-          return (
-            <li
-              key={item.href}
-              ref={(el) => {
-                tabsRef.current[index] = el;
-              }}
-              className="relative z-10 shrink-0"
-            >
-              <Link
-                href={item.href}
-                onClick={(event) => handleTabClick(event, item, index)}
-                aria-current={isActive ? "page" : undefined}
-                className={`block whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 sm:px-4 sm:py-2 sm:text-sm ${
-                  isActive
-                    ? "text-black"
-                    : "text-neutral-300 hover:text-white"
-                }`}
+      <nav aria-label="Primary sections" className="hidden md:block">
+        <ul
+          ref={listRef}
+          className="relative flex w-fit items-center rounded-full border border-neutral-700 bg-neutral-950 p-1"
+        >
+          {HEADER_NAV_ITEMS.map((item, index) => {
+            const isActive = index === selectedIndex;
+
+            return (
+              <li
+                key={item.href}
+                ref={(el) => {
+                  tabsRef.current[index] = el;
+                }}
+                className="relative z-10 shrink-0"
               >
-                {item.label}
-              </Link>
-            </li>
-          );
-        })}
+                <Link
+                  href={item.href}
+                  onClick={(event) => handleTabClick(event, item, index)}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`block whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 lg:px-4 lg:py-2 lg:text-sm ${
+                    isActive
+                      ? "text-black"
+                      : "text-neutral-300 hover:text-white"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              </li>
+            );
+          })}
 
-        <motion.li
-          aria-hidden="true"
-          initial={false}
-          animate={{
-            left: position.left,
-            width: position.width,
-            opacity: position.opacity,
-          }}
-          transition={
-            prefersReducedMotion
-              ? { duration: 0 }
-              : { type: "spring", stiffness: 420, damping: 34 }
-          }
-          className="pointer-events-none absolute inset-y-1 z-0 rounded-full bg-white"
-        />
-      </ul>
-    </nav>
+          <motion.li
+            aria-hidden="true"
+            initial={false}
+            animate={{
+              left: position.left,
+              width: position.width,
+              opacity: position.opacity,
+            }}
+            transition={
+              prefersReducedMotion
+                ? { duration: 0 }
+                : { type: "spring", stiffness: 420, damping: 34 }
+            }
+            className="pointer-events-none absolute inset-y-1 z-0 rounded-full bg-white"
+          />
+        </ul>
+      </nav>
+
+      {isMobileMenuOpen ? (
+        <nav
+          id={mobileMenuId}
+          aria-label="Mobile navigation"
+          className="absolute inset-x-0 top-full z-40 border-b border-neutral-800 bg-black/95 px-4 py-3 backdrop-blur-md md:hidden"
+        >
+          <ul className="space-y-1">
+            {HEADER_NAV_ITEMS.map((item, index) => {
+              const isActive = index === selectedIndex;
+
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    onClick={(event) => handleTabClick(event, item, index)}
+                    aria-current={isActive ? "page" : undefined}
+                    className={`block rounded-lg px-3.5 py-2.5 text-sm font-medium transition-colors ${
+                      isActive
+                        ? "bg-white text-black"
+                        : "text-neutral-300 hover:bg-neutral-900 hover:text-white"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      ) : null}
+    </>
   );
 }

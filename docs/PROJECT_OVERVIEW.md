@@ -15,7 +15,7 @@ Provide recruiters with a fast, **stateless, database-free** Next.js web applica
 2. **AI Resume Analysis:** Stateless server-side Gemini integration via `@google/genai` extracting personal details, education, work experience, technical skills, projects, achievements, and experience summary.
 3. **Temporary Session Management:** React `useState` session state holding candidate profiles, AI extractions, recruiter edits, statuses, and in-memory `File` references—wiped cleanly on refresh, tab close, or manual clear.
 4. **Candidate Operations (Active Session):** Searchable dashboard, detailed 9-section profile view, manual editing with provenance tracking, temporary Blob URL PDF preview, reanalysis, and removal.
-5. **Sticky Header Slide-Tabs Navigation & Home Scroll Sections:** Sticky header (`HeaderSlideTabs`) keeping the brand wordmark and 4 navbar links (**How It Works**, **Resume Coach**, **AI Interview Process**, **FAQ**) visible on scroll, smooth-scrolling directly to all four sections rendered on `/` (and backed by dedicated routes) without disturbing in-memory candidate state.
+5. **Responsive Sticky Navbar, Landing Overview & Dedicated Workspaces:** Sticky single-row header (`HeaderSlideTabs`) with a top-right mobile hamburger drawer (`< 768px`) and inline tablet/desktop (`>= 768px`) tabs (**Features**, **Resume Coach**, **AI Interview Process**, **FAQ**), paired with a clean `/` landing overview (`HomeLandingView`) and dedicated interactive upload workspaces at `/resume-coach` and `/ai-interview-process`.
 
 ## 4. Non-Functional Requirements
 

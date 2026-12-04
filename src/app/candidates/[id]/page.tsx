@@ -46,7 +46,7 @@ export default function CandidateDetailPage() {
           tab clears prior session data.
         </p>
         <Link
-          href="/"
+          href="/resume-coach"
           className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-white px-3.5 py-2 text-xs font-medium text-black hover:bg-neutral-200"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -77,7 +77,7 @@ export default function CandidateDetailPage() {
 
   const handleDelete = () => {
     removeCandidate(candidate.id);
-    router.push("/");
+    router.push("/resume-coach");
   };
 
   return (
@@ -86,7 +86,7 @@ export default function CandidateDetailPage() {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0 space-y-1.5">
             <Link
-              href="/"
+              href="/resume-coach"
               className="inline-flex items-center gap-1 text-xs font-medium text-neutral-400 hover:text-white"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />

@@ -1,4 +1,5 @@
-import { CheckCircle2, FileSearch, Layers } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, CheckCircle2, FileSearch, Layers } from "lucide-react";
 
 const COACH_PILLARS = [
   {
@@ -21,12 +22,18 @@ const COACH_PILLARS = [
   },
 ] as const;
 
-export function ResumeCoachSection() {
+interface ResumeCoachSectionProps {
+  showCta?: boolean;
+}
+
+export function ResumeCoachSection({
+  showCta = false,
+}: ResumeCoachSectionProps) {
   return (
     <section
       id="resume-coach"
       aria-labelledby="resume-coach-heading"
-      className="mx-auto w-full max-w-5xl scroll-mt-28 space-y-6 pt-4 sm:scroll-mt-24"
+      className="mx-auto w-full max-w-5xl scroll-mt-24 space-y-6 pt-4"
     >
       <div className="space-y-2 text-center">
         <h2
@@ -65,6 +72,18 @@ export function ResumeCoachSection() {
           );
         })}
       </div>
+
+      {showCta ? (
+        <div className="flex justify-center">
+          <Link
+            href="/resume-coach"
+            className="inline-flex items-center gap-2 rounded-full border border-neutral-700 bg-neutral-950 px-5 py-2 text-sm font-medium text-white transition-colors hover:border-neutral-500 hover:bg-neutral-900"
+          >
+            Launch Resume Coach
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </div>
+      ) : null}
     </section>
   );
 }

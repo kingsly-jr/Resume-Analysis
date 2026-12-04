@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+
 const INTERVIEW_PROCESS_STEPS = [
   {
     stepNumber: 1,
@@ -26,12 +29,18 @@ const INTERVIEW_PROCESS_STEPS = [
   },
 ] as const;
 
-export function AiInterviewProcessSection() {
+interface AiInterviewProcessSectionProps {
+  showCta?: boolean;
+}
+
+export function AiInterviewProcessSection({
+  showCta = false,
+}: AiInterviewProcessSectionProps) {
   return (
     <section
       id="ai-interview-process"
       aria-labelledby="ai-interview-process-heading"
-      className="mx-auto w-full max-w-4xl scroll-mt-28 space-y-6 pt-4 sm:scroll-mt-24"
+      className="mx-auto w-full max-w-4xl scroll-mt-24 space-y-6 pt-4"
     >
       <div className="space-y-2 text-center">
         <h2
@@ -69,6 +78,18 @@ export function AiInterviewProcessSection() {
           </li>
         ))}
       </ol>
+
+      {showCta ? (
+        <div className="flex justify-center">
+          <Link
+            href="/ai-interview-process"
+            className="inline-flex items-center gap-2 rounded-full border border-neutral-700 bg-neutral-950 px-5 py-2 text-sm font-medium text-white transition-colors hover:border-neutral-500 hover:bg-neutral-900"
+          >
+            Open AI Interview Process
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </div>
+      ) : null}
     </section>
   );
 }

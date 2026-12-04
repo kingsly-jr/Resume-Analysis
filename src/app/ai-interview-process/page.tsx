@@ -1,27 +1,30 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { AiInterviewProcessSection } from "@/components/landing/AiInterviewProcessSection";
+import { SessionWorkspace } from "@/components/upload/SessionWorkspace";
 
 export const metadata: Metadata = {
   title: "AI Interview Process — Zenyne TalentLens",
   description:
-    "Explore the 5-step AI Interview Process: Upload Resume, AI Resume Analysis, Interview Configuration, AI Conducts Interview, and Performance Report.",
+    "Upload your PDF resume and explore the 5-step AI Interview Process: Upload Resume, AI Resume Analysis, Interview Configuration, AI Conducts Interview, and Performance Report.",
 };
 
 export default function AiInterviewProcessPage() {
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-10 py-4 sm:py-6">
-      <AiInterviewProcessSection />
+    <div className="mx-auto w-full max-w-6xl space-y-12 py-4 sm:py-6">
+      <section className="mx-auto max-w-3xl space-y-3 text-center">
+        <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-4xl">
+          AI Interview Process
+        </h1>
+        <p className="text-sm leading-relaxed text-neutral-400 sm:text-base">
+          Start with Step 1 below—upload your PDF resume to extract skills,
+          projects, education, and experience for interview preparation.
+        </p>
+      </section>
 
-      <div className="flex justify-center">
-        <Link
-          href="/#resume-upload"
-          className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-medium text-black transition-colors hover:bg-neutral-200"
-        >
-          Start with Step 1: Upload Resume
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-        </Link>
+      <SessionWorkspace />
+
+      <div className="border-t border-neutral-900 pt-8">
+        <AiInterviewProcessSection />
       </div>
     </div>
   );

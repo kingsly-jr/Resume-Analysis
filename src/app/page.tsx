@@ -1,5 +1,5 @@
-import { SessionWorkspace } from "@/components/upload/SessionWorkspace";
+import { HomeLandingView } from "@/components/landing/HomeLandingView";
 
 export default function HomePage() {
-  return <SessionWorkspace />;
+  return <HomeLandingView />;
 }
