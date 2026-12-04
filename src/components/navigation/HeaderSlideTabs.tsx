@@ -12,8 +12,8 @@ export interface HeaderNavItem {
 
 export const HEADER_NAV_ITEMS: readonly HeaderNavItem[] = [
   { label: "How It Works", href: "/how-it-works" },
-  { label: "AI Interview Process", href: "/ai-interview-process" },
   { label: "Resume Coach", href: "/resume-coach" },
+  { label: "AI Interview Process", href: "/ai-interview-process" },
   { label: "FAQ", href: "/faq" },
 ] as const;
 
@@ -72,10 +72,7 @@ export function HeaderSlideTabs() {
 
   return (
     <nav aria-label="Primary sections" className="max-w-full">
-      <ul
-        onMouseLeave={() => moveCursorToIndex(selectedIndex)}
-        className="relative isolate flex w-fit max-w-full items-center overflow-x-auto rounded-full border border-neutral-700 bg-neutral-950 p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
+      <ul className="relative flex w-fit max-w-full items-center overflow-x-auto rounded-full border border-neutral-700 bg-neutral-950 p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {HEADER_NAV_ITEMS.map((item, index) => {
           const isActive = index === selectedIndex;
 
@@ -85,15 +82,16 @@ export function HeaderSlideTabs() {
               ref={(el) => {
                 tabsRef.current[index] = el;
               }}
-              onMouseEnter={() => moveCursorToIndex(index)}
               className="relative z-10 shrink-0"
             >
               <Link
                 href={item.href}
                 aria-current={isActive ? "page" : undefined}
-                onFocus={() => moveCursorToIndex(index)}
-                onBlur={() => moveCursorToIndex(selectedIndex)}
-                className="block whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium text-white mix-blend-difference transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 sm:px-4 sm:py-2 sm:text-sm"
+                className={`block whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 sm:px-4 sm:py-2 sm:text-sm ${
+                  isActive
+                    ? "text-black"
+                    : "text-neutral-300 hover:text-white"
+                }`}
               >
                 {item.label}
               </Link>
@@ -103,6 +101,7 @@ export function HeaderSlideTabs() {
 
         <motion.li
           aria-hidden="true"
+          initial={false}
           animate={{
             left: position.left,
             width: position.width,

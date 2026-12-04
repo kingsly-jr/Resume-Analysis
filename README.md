@@ -9,11 +9,11 @@ A **stateless, database-free** Next.js App Router full-stack AI resume analysis 
 ## Implemented Features & Routes
 
 - **Global Header Navigation (`HeaderSlideTabs`):**
-  - Responsive 21st.dev `SlideTabs` animated pill navbar (`How It Works`, `AI Interview Process`, `Resume Coach`, `FAQ`) in `src/app/layout.tsx` using `motion/react` (`mix-blend-difference` + white sliding indicator) that preserves active in-memory session state across client route navigation.
+  - Responsive sliding-pill navbar (`How It Works`, `Resume Coach`, `AI Interview Process`, `FAQ`) in `src/app/layout.tsx` using `motion/react` (pill glides smoothly when selecting a different section with explicit high-contrast active/hover text) that preserves active in-memory session state across client route navigation.
 - **`/` (`SessionWorkspace`):**
   - **Hero, Centered PDF Dropzone (`ResumeDropzone`) & FAQ (`FaqSection`):** Displays a two-row hero headline above a compact, centered (`max-w-2xl`) Arc-style file dropzone supporting drag-and-drop, file picker, clipboard paste, and multiple PDFs with client + server validation (`.pdf` extension, MIME type, non-empty check, 10 MB cap, `%PDF-` magic bytes, `%%EOF` marker, and SHA-256 deduplication within the active session), followed by a 6-item Arc FAQ accordion explaining session lifecycle, Gemini privacy, PDF limits, and manual edit preservation. Hero, dropzone, and FAQ collapse automatically after resumes are added, and the dropzone reopens anytime via the dashboard **`+`** (`"Add more"`) button.
   - **Temporary Candidate Dashboard (`CandidateDashboard`):** Appears full-width once candidates are added in React `useState` (`CandidateSessionContext`) with **`CircularBars`** pulsing ring progress during analysis, live search, status filter (`PENDING`, `PROCESSING`, `COMPLETED`, `FAILED`), confirmation-gated candidate removal, and confirmation-gated session reset.
-- **`/how-it-works`, `/ai-interview-process`, `/resume-coach`, `/faq`:**
+- **`/how-it-works`, `/resume-coach`, `/ai-interview-process`, `/faq`:**
   - Dedicated informational workflow pages covering PDF validation & Gemini extraction stages (**How It Works**), the 5-step interview flow (**AI Interview Process**), resume diagnostics overview (**Resume Coach**), and the 6-item **FAQ** accordion (`FaqSection`).
 - **`/candidates/[id]` (`CandidateDetailPage`):**
   - **9-Section Profile View (`CandidateProfileView`):** Personal info (with `http`/`https`-only link sanitization), education, work experience, technical skills, projects, achievements, experience summary, resume details, and AI analysis diagnostics/warnings—with `AI Extracted` vs. `Recruiter Edited` provenance labels and original AI comparison toggle.
