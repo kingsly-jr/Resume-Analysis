@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { HeaderSlideTabs } from "@/components/navigation/HeaderSlideTabs";
 import { CandidateSessionProvider } from "@/context/CandidateSessionContext";
 import "./globals.css";
 
@@ -65,13 +66,16 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <CandidateSessionProvider>
           <div className="flex min-h-screen flex-col overflow-x-clip">
             <header className="border-b border-neutral-800 bg-black">
-              <div className="flex w-full flex-wrap items-center justify-between gap-2 px-4 py-3.5 sm:px-6 lg:px-8">
+              <div className="flex w-full flex-col gap-3 px-4 py-3.5 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
                 <Link
                   href="/"
-                  className="text-base font-semibold tracking-tight text-white hover:text-neutral-300"
+                  className="w-fit shrink-0 text-base font-semibold tracking-tight text-white hover:text-neutral-300"
                 >
                   Zenyne TalentLens
                 </Link>
+                <div className="flex w-full justify-start lg:w-auto lg:justify-end">
+                  <HeaderSlideTabs />
+                </div>
               </div>
             </header>
 
