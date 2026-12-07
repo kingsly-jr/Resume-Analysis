@@ -21,8 +21,8 @@ export function SiteFooter() {
   return (
     <footer className="mt-auto border-t border-neutral-800 bg-black">
       <div className="mx-auto w-full px-4 py-10 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-12 md:gap-8">
-          <div className="space-y-4 md:col-span-6 lg:col-span-6">
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-3 md:gap-12">
+          <div className="space-y-4">
             <Link
               href="/"
               className="inline-flex items-center gap-2.5 text-base font-semibold tracking-tight text-white hover:text-neutral-300"
@@ -59,8 +59,8 @@ export function SiteFooter() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-8 md:col-span-6 lg:col-span-6 sm:justify-items-start md:justify-items-end">
-            <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-8 md:contents">
+            <div className="space-y-3 md:justify-self-center">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-white">
                 Quick Links
               </h2>
@@ -78,7 +78,7 @@ export function SiteFooter() {
               </ul>
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-3 md:justify-self-center">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-white">
                 Company
               </h2>
