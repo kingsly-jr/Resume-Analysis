@@ -17,10 +17,8 @@ import {
   getCandidateGeminiModels,
 } from "@/services/server/gemini-client";
 import {
-  computeBoundedAttemptTimeoutMs,
+  executeWithGeminiFallback,
   mapGeminiProviderError,
-  shouldFallbackToNextModel,
-  waitBrieflyBeforeFallback,
   type GeminiFailureResult,
   type GeminiGenerateContentClient,
 } from "@/services/server/gemini-errors";
@@ -263,34 +261,24 @@ async function runWithModelFallback<T>(
   attemptTimeoutMs: number,
   totalBudgetMs: number
 ): Promise<T | GeminiFailureResult> {
-  const deadlineMs = Date.now() + totalBudgetMs;
-  let lastError: unknown = null;
-
-  for (let i = 0; i < models.length; i += 1) {
-    const model = models[i]!;
-    const boundedTimeoutMs = computeBoundedAttemptTimeoutMs(
-      attemptTimeoutMs,
-      deadlineMs
-    );
-    if (boundedTimeoutMs === null) {
-      break;
-    }
-
-    const controller = new AbortController();
-    const timeoutHandle = setTimeout(() => controller.abort(), boundedTimeoutMs);
-
-    try {
-      const response = await client.models.generateContent(
-        buildParams(model, controller.signal)
-      );
-
+  return executeWithGeminiFallback<T>({
+    client,
+    models,
+    contextLabel,
+    attemptTimeoutMs,
+    totalBudgetMs,
+    buildRequest: buildParams,
+    parseResponse: (response, model) => {
       if (!response.text) {
         return {
           ok: false,
-          status: 502,
-          code: "AI_INVALID_RESPONSE",
-          message: "AI service returned an empty response. Please retry.",
-          retryable: true,
+          failure: {
+            ok: false,
+            status: 502,
+            code: "AI_INVALID_RESPONSE",
+            message: "AI service returned an empty response. Please retry.",
+            retryable: true,
+          },
         };
       }
 
@@ -298,28 +286,19 @@ async function runWithModelFallback<T>(
       if (!parsed.ok) {
         return {
           ok: false,
-          status: 502,
-          code: "AI_INVALID_RESPONSE",
-          message: "AI output did not pass structured validation. Please retry.",
-          retryable: true,
+          failure: {
+            ok: false,
+            status: 502,
+            code: "AI_INVALID_RESPONSE",
+            message: "AI output did not pass structured validation. Please retry.",
+            retryable: true,
+          },
         };
       }
 
-      return parsed.value;
-    } catch (error) {
-      lastError = error;
-      if (!shouldFallbackToNextModel(error)) {
-        return mapGeminiProviderError(error, contextLabel);
-      }
-      if (i + 1 < models.length) {
-        await waitBrieflyBeforeFallback(deadlineMs);
-      }
-    } finally {
-      clearTimeout(timeoutHandle);
-    }
-  }
-
-  return mapGeminiProviderError(lastError, contextLabel);
+      return { ok: true, value: parsed.value };
+    },
+  });
 }
 
 export async function generateOpeningInterviewQuestionWithClient(

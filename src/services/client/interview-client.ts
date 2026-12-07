@@ -1,3 +1,4 @@
+import { fetchApiJsonWithTimeout } from "@/services/client/fetch-api-json";
 import type {
   InterviewReportApiPayload,
   InterviewReportResponse,
@@ -8,51 +9,43 @@ import type {
   InterviewTurnResponse,
 } from "@/types/interview";
 
+const INTERACTIVE_CLIENT_TIMEOUT_MS = 35_000;
+const REPORT_CLIENT_TIMEOUT_MS = 45_000;
+
 async function postJson<TPayload, TResponse extends { ok: boolean }>(
   url: string,
   payload: TPayload,
-  networkErrorMessage: string
+  options: {
+    timeoutMs: number;
+    timeoutMessage: string;
+    networkErrorMessage: string;
+  }
 ): Promise<
   | TResponse
   | {
       ok: false;
-      error: { code: "INTERNAL_ERROR"; message: string; retryable: true };
+      error: { code: "TIMEOUT" | "AI_PROVIDER_ERROR" | "INTERNAL_ERROR"; message: string; retryable: boolean };
     }
 > {
-  try {
-    const response = await fetch(url, {
+  return fetchApiJsonWithTimeout<TResponse>(
+    url,
+    {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
-      cache: "no-store",
-    });
-
-    const data = (await response.json()) as TResponse;
-    if (
-      typeof data !== "object" ||
-      data === null ||
-      typeof data.ok !== "boolean"
-    ) {
-      return {
-        ok: false,
+    },
+    options
+  ) as Promise<
+    | TResponse
+    | {
+        ok: false;
         error: {
-          code: "INTERNAL_ERROR",
-          message: "Received an unexpected response format from the server.",
-          retryable: true,
-        },
-      };
-    }
-    return data;
-  } catch {
-    return {
-      ok: false,
-      error: {
-        code: "INTERNAL_ERROR",
-        message: networkErrorMessage,
-        retryable: true,
-      },
-    };
-  }
+          code: "TIMEOUT" | "AI_PROVIDER_ERROR" | "INTERNAL_ERROR";
+          message: string;
+          retryable: boolean;
+        };
+      }
+  >;
 }
 
 export async function startInterviewSession(
@@ -61,7 +54,13 @@ export async function startInterviewSession(
   return postJson<InterviewStartApiPayload, InterviewStartResponse>(
     "/api/interview/start",
     payload,
-    "Network error while starting your AI interview. Check your connection and retry."
+    {
+      timeoutMs: INTERACTIVE_CLIENT_TIMEOUT_MS,
+      timeoutMessage:
+        "Starting the interview timed out while waiting for the AI interviewer. Please retry.",
+      networkErrorMessage:
+        "Network error while starting your AI interview. Check your connection and retry.",
+    }
   );
 }
 
@@ -71,7 +70,13 @@ export async function requestInterviewTurn(
   return postJson<InterviewTurnApiPayload, InterviewTurnResponse>(
     "/api/interview/turn",
     payload,
-    "Network error while contacting the AI interviewer. Check your connection and retry."
+    {
+      timeoutMs: INTERACTIVE_CLIENT_TIMEOUT_MS,
+      timeoutMessage:
+        "Interview turn evaluation timed out while waiting for the AI provider. Please retry.",
+      networkErrorMessage:
+        "Network error while contacting the AI interviewer. Check your connection and retry.",
+    }
   );
 }
 
@@ -81,7 +86,13 @@ export async function requestInterviewReport(
   return postJson<InterviewReportApiPayload, InterviewReportResponse>(
     "/api/interview/report",
     payload,
-    "Network error while generating your performance report. Check your connection and retry."
+    {
+      timeoutMs: REPORT_CLIENT_TIMEOUT_MS,
+      timeoutMessage:
+        "Performance report generation timed out while waiting for the AI provider. Please retry.",
+      networkErrorMessage:
+        "Network error while generating your performance report. Check your connection and retry.",
+    }
   );
 }
 

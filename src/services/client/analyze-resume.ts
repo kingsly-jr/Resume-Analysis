@@ -1,42 +1,30 @@
+import { fetchApiJsonWithTimeout } from "@/services/client/fetch-api-json";
 import type { AnalyzeResumeResponse } from "@/types/api";
+
+const RESUME_ANALYZE_CLIENT_TIMEOUT_MS = 40_000;
 
 /**
  * Sends an in-memory PDF File to the stateless Next.js Route Handler for Gemini analysis.
  */
 export async function analyzeResumeFile(
-  file: File
+  file: File,
+  timeoutMs = RESUME_ANALYZE_CLIENT_TIMEOUT_MS
 ): Promise<AnalyzeResumeResponse> {
   const formData = new FormData();
   formData.append("file", file, file.name);
 
-  try {
-    const response = await fetch("/api/resumes/analyze", {
+  return fetchApiJsonWithTimeout<AnalyzeResumeResponse>(
+    "/api/resumes/analyze",
+    {
       method: "POST",
       body: formData,
-      cache: "no-store",
-    });
-
-    const data = (await response.json()) as AnalyzeResumeResponse;
-    if (typeof data !== "object" || data === null || typeof data.ok !== "boolean") {
-      return {
-        ok: false,
-        error: {
-          code: "INTERNAL_ERROR",
-          message: "Received an unexpected response format from the server.",
-          retryable: true,
-        },
-      };
+    },
+    {
+      timeoutMs,
+      timeoutMessage:
+        "Resume analysis timed out while waiting for the AI provider. Please retry.",
+      networkErrorMessage:
+        "Network error while contacting the analysis service. Check your connection and retry.",
     }
-    return data;
-  } catch {
-    return {
-      ok: false,
-      error: {
-        code: "INTERNAL_ERROR",
-        message:
-          "Network error while contacting the analysis service. Check your connection and retry.",
-        retryable: true,
-      },
-    };
-  }
+  );
 }

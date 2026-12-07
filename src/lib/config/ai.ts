@@ -12,16 +12,23 @@ export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 export const GEMINI_FALLBACK_MODELS = [
   "gemini-3.5-flash-lite",
   "gemini-3.1-flash-lite",
-  "gemini-3.8-flash",
 ] as const;
 
-export const GEMINI_ATTEMPT_TIMEOUT_MS = 25_000;
+export const UNRELIABLE_GEMINI_MODELS: ReadonlySet<string> = new Set([
+  "gemini-3.5-flash",
+  "gemini-3.6-flash",
+  "gemini-3.7-flash",
+  "gemini-3.8-flash",
+]);
+
+export const GEMINI_ATTEMPT_TIMEOUT_MS = 16_000;
 export const GEMINI_INTERACTIVE_ATTEMPT_TIMEOUT_MS = 12_000;
 export const GEMINI_INTERACTIVE_TOTAL_BUDGET_MS = 28_000;
-export const GEMINI_ANALYSIS_ATTEMPT_TIMEOUT_MS = 25_000;
-export const GEMINI_ANALYSIS_TOTAL_BUDGET_MS = 55_000;
+export const GEMINI_ANALYSIS_ATTEMPT_TIMEOUT_MS = 16_000;
+export const GEMINI_ANALYSIS_TOTAL_BUDGET_MS = 34_000;
 export const GEMINI_TTS_ATTEMPT_TIMEOUT_MS = 12_000;
 export const GEMINI_TTS_TOTAL_BUDGET_MS = 24_000;
+export const GEMINI_ANALYSIS_MAX_OUTPUT_TOKENS = 8192;
 
 export const DEFAULT_GEMINI_TTS_MODEL = "gemini-3.8-flash-tts";
 export const GEMINI_TTS_FALLBACK_MODELS = [

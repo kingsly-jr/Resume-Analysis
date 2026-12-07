@@ -274,4 +274,78 @@ describe("Interview Route Handlers & Stateless HMAC Token Security", () => {
       expect(reportJson.report.elapsedSeconds).toBe(300);
     }
   });
+
+  test("evaluateAndAdvanceInterviewTurnWithClient handles temporary 503 retryable failover without retrying timed-out models", async () => {
+    const { evaluateAndAdvanceInterviewTurnWithClient } = await import(
+      "@/services/server/gemini-interview-service"
+    );
+
+    const tried: string[] = [];
+    const fakeClient = {
+      models: {
+        generateContent: async ({ model }: { model: string }) => {
+          tried.push(model);
+          if (model === "gemini-3.5-flash-lite" && tried.length === 1) {
+            throw Object.assign(new Error("503 UNAVAILABLE"), { status: 503 });
+          }
+          if (model === "slow-model") {
+            const abortErr = new Error("Aborted");
+            abortErr.name = "AbortError";
+            throw abortErr;
+          }
+          return {
+            text: JSON.stringify({
+              reply: "Nice summary. How do you handle PostgreSQL connection pooling?",
+              topic: "Database Pooling",
+              questionNumber: 2,
+              shouldConclude: false,
+              internalEvaluation: {
+                questionNumber: 1,
+                topic: "Architecture",
+                technicalAccuracy: "STRONG",
+                completeness: "COMPLETE",
+                clarity: "CLEAR",
+                notes: "Clear high-level explanation.",
+              },
+            }),
+          };
+        },
+      },
+    };
+
+    const result = await evaluateAndAdvanceInterviewTurnWithClient(
+      {
+        config: {
+          role: "Backend Engineer",
+          selectedTechnologies: ["Java", "PostgreSQL"],
+          difficulty: "INTERMEDIATE",
+          durationMinutes: 15,
+        },
+        resumeDigest: {
+          candidateName: "Candidate",
+          levelClassification: "FRESHER",
+          totalProfessionalExperience: "0 years",
+          skills: ["Java", "PostgreSQL"],
+          workExperience: [],
+          projects: [],
+          education: [],
+        },
+        messages: [{ speaker: "AI", text: "Walk me through your backend." }],
+        latestAnswer: "We use REST APIs backed by PostgreSQL.",
+        remainingSeconds: 600,
+        priorEvaluations: [],
+      },
+      fakeClient as never,
+      ["gemini-3.5-flash-lite", "slow-model"],
+      4_000,
+      6_000
+    );
+
+    expect(result.ok).toBe(true);
+    expect(tried).toEqual([
+      "gemini-3.5-flash-lite",
+      "slow-model",
+      "gemini-3.5-flash-lite",
+    ]);
+  });
 });

@@ -6,6 +6,7 @@ import {
   DEFAULT_GEMINI_TTS_MODEL,
   GEMINI_FALLBACK_MODELS,
   GEMINI_TTS_FALLBACK_MODELS,
+  UNRELIABLE_GEMINI_MODELS,
 } from "@/lib/config/ai";
 
 const PLACEHOLDER_API_KEY = "your_gemini_api_key_here";
@@ -27,7 +28,17 @@ export function getGeminiApiKey(): string {
 
 export function getConfiguredGeminiModel(): string {
   const override = process.env.GEMINI_MODEL?.trim();
-  return override && override.length > 0 ? override : DEFAULT_GEMINI_MODEL;
+  if (!override || override.length === 0) {
+    return DEFAULT_GEMINI_MODEL;
+  }
+
+  const allowUnreliable =
+    process.env.GEMINI_ALLOW_UNRELIABLE_MODEL?.trim().toLowerCase() === "true";
+  if (UNRELIABLE_GEMINI_MODELS.has(override) && !allowUnreliable) {
+    return DEFAULT_GEMINI_MODEL;
+  }
+
+  return override;
 }
 
 /**
@@ -51,7 +62,13 @@ export function getCandidateGeminiTtsModels(): string[] {
 
 export function createGeminiClient(): GoogleGenAI {
   const apiKey = getGeminiApiKey();
-  return new GoogleGenAI({ apiKey });
+  return new GoogleGenAI({
+    apiKey,
+    httpOptions: {
+      // Disable hidden SDK-level pRetry stacking on top of our bounded fallback loop.
+      retryOptions: { attempts: 1 },
+    },
+  });
 }
 
 /**
@@ -61,6 +78,9 @@ export function createGeminiTtsClient(): GoogleGenAI {
   const apiKey = getGeminiApiKey();
   return new GoogleGenAI({
     apiKey,
-    httpOptions: { apiVersion: "v1beta" },
+    httpOptions: {
+      apiVersion: "v1beta",
+      retryOptions: { attempts: 1 },
+    },
   });
 }

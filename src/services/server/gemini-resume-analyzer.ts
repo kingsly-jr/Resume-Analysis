@@ -6,6 +6,7 @@ import {
 } from "@google/genai";
 import {
   GEMINI_ANALYSIS_ATTEMPT_TIMEOUT_MS,
+  GEMINI_ANALYSIS_MAX_OUTPUT_TOKENS,
   GEMINI_ANALYSIS_TOTAL_BUDGET_MS,
 } from "@/lib/config/ai";
 import { normalizeExtractedCandidateExperience } from "@/lib/candidate/experience-normalizer";
@@ -15,10 +16,8 @@ import {
   getCandidateGeminiModels,
 } from "@/services/server/gemini-client";
 import {
-  computeBoundedAttemptTimeoutMs,
+  executeWithGeminiFallback,
   mapGeminiProviderError,
-  shouldFallbackToNextModel,
-  waitBrieflyBeforeFallback,
   type GeminiGenerateContentClient,
 } from "@/services/server/gemini-errors";
 import type { ApiErrorCode } from "@/types/api";
@@ -259,7 +258,7 @@ function formatReferenceMonth(date: Date): string {
 
 /**
  * Executes structured PDF extraction across an ordered model list,
- * falling back on transient 503/429/timeout availability errors while failing fast on auth errors.
+ * falling back on transient overload/timeout availability errors while failing fast on auth/quota errors.
  */
 export async function analyzeResumeWithClient(
   pdfBytes: Uint8Array,
@@ -270,60 +269,56 @@ export async function analyzeResumeWithClient(
   referenceDate = new Date()
 ): Promise<ResumeAnalysisServerResult> {
   const base64Pdf = Buffer.from(pdfBytes).toString("base64");
-  const deadlineMs = Date.now() + totalBudgetMs;
   const referenceMonth = formatReferenceMonth(referenceDate);
-  let lastError: unknown = null;
 
-  for (let i = 0; i < models.length; i += 1) {
-    const model = models[i]!;
-    const boundedTimeoutMs = computeBoundedAttemptTimeoutMs(
-      attemptTimeoutMs,
-      deadlineMs
-    );
-    if (boundedTimeoutMs === null) {
-      break;
-    }
-
-    const controller = new AbortController();
-    const timeoutHandle = setTimeout(() => controller.abort(), boundedTimeoutMs);
-
-    try {
-      const response = await client.models.generateContent({
-        model,
-        contents: [
-          {
-            role: "user",
-            parts: [
-              {
-                inlineData: {
-                  mimeType: "application/pdf",
-                  data: base64Pdf,
-                },
+  return executeWithGeminiFallback<
+    Extract<ResumeAnalysisServerResult, { ok: true }>
+  >({
+    client,
+    models,
+    contextLabel: "Resume analysis",
+    attemptTimeoutMs,
+    totalBudgetMs,
+    buildRequest: (model, abortSignal) => ({
+      model,
+      contents: [
+        {
+          role: "user",
+          parts: [
+            {
+              inlineData: {
+                mimeType: "application/pdf",
+                data: base64Pdf,
               },
-              {
-                text: `REFERENCE_DATE: ${referenceMonth}\nExtract all factual candidate details from the attached PDF resume into the required JSON schema deterministically and verbatim. Do not invent missing information or treat education/projects as work experience.`,
-              },
-            ],
-          },
-        ],
-        config: {
-          systemInstruction: RESUME_SYSTEM_INSTRUCTION,
-          responseMimeType: "application/json",
-          responseSchema: GEMINI_RESPONSE_SCHEMA,
-          temperature: 0,
-          seed: 42,
-          abortSignal: controller.signal,
+            },
+            {
+              text: `REFERENCE_DATE: ${referenceMonth}\nExtract all factual candidate details from the attached PDF resume into the required JSON schema deterministically and verbatim. Do not invent missing information or treat education/projects as work experience.`,
+            },
+          ],
         },
-      });
-
+      ],
+      config: {
+        systemInstruction: RESUME_SYSTEM_INSTRUCTION,
+        responseMimeType: "application/json",
+        responseSchema: GEMINI_RESPONSE_SCHEMA,
+        temperature: 0,
+        seed: 42,
+        maxOutputTokens: GEMINI_ANALYSIS_MAX_OUTPUT_TOKENS,
+        abortSignal,
+      },
+    }),
+    parseResponse: (response, model) => {
       if (!response.text) {
         return {
           ok: false,
-          status: 502,
-          code: "AI_INVALID_RESPONSE",
-          message:
-            "AI service returned an empty analysis response. Please retry.",
-          retryable: true,
+          failure: {
+            ok: false,
+            status: 502,
+            code: "AI_INVALID_RESPONSE",
+            message:
+              "AI service returned an empty analysis response. Please retry.",
+            retryable: true,
+          },
         };
       }
 
@@ -331,11 +326,14 @@ export async function analyzeResumeWithClient(
       if (!validated.ok) {
         return {
           ok: false,
-          status: 502,
-          code: "AI_INVALID_RESPONSE",
-          message:
-            "AI analysis output did not pass structured validation. Please retry.",
-          retryable: true,
+          failure: {
+            ok: false,
+            status: 502,
+            code: "AI_INVALID_RESPONSE",
+            message:
+              "AI analysis output did not pass structured validation. Please retry.",
+            retryable: true,
+          },
         };
       }
 
@@ -346,27 +344,18 @@ export async function analyzeResumeWithClient(
 
       return {
         ok: true,
-        analysis: normalizedAnalysis,
-        meta: {
-          model,
-          analyzedAt: new Date().toISOString(),
-          ...validated.data.meta,
+        value: {
+          ok: true,
+          analysis: normalizedAnalysis,
+          meta: {
+            model,
+            analyzedAt: new Date().toISOString(),
+            ...validated.data.meta,
+          },
         },
       };
-    } catch (error) {
-      lastError = error;
-      if (!shouldFallbackToNextModel(error)) {
-        return mapGeminiProviderError(error, "Resume analysis");
-      }
-      if (i + 1 < models.length) {
-        await waitBrieflyBeforeFallback(deadlineMs);
-      }
-    } finally {
-      clearTimeout(timeoutHandle);
-    }
-  }
-
-  return mapGeminiProviderError(lastError, "Resume analysis");
+    },
+  });
 }
 
 /**
