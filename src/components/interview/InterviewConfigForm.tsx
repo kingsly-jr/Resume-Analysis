@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
-import { ArrowRight, Clock, Gauge, Briefcase } from "lucide-react";
+import { ArrowRight, Briefcase, Clock, Code2, Gauge } from "lucide-react";
 import { MagneticLiquidButton } from "@/components/ui/MagneticLiquidButton";
 import type { ExtractedCandidateData } from "@/types/candidate";
 import type {
@@ -25,66 +25,85 @@ const DIFFICULTY_OPTIONS: ReadonlyArray<{
     value: "BEGINNER",
     label: "Beginner",
     description:
-      "Core concepts, resume walkthroughs, and foundational project questions.",
+      "Programming fundamentals, core definitions, simple examples, and basic project understanding.",
   },
   {
     value: "INTERMEDIATE",
     label: "Intermediate",
     description:
-      "Applied engineering trade-offs, debugging scenarios, and architecture depth.",
+      "Practical implementation, real-world scenarios, debugging, database interactions, and project architecture.",
   },
   {
-    value: "SENIOR",
-    label: "Senior",
+    value: "ADVANCED",
+    label: "Advanced",
     description:
-      "System design, scalability bottlenecks, technical ownership, and edge cases.",
+      "Complex technical scenarios, system design, performance tuning, and deep architectural decisions.",
   },
 ];
 
-const DURATION_OPTIONS: readonly InterviewDurationMinutes[] = [5, 10, 15, 30];
+const DURATION_OPTIONS: readonly InterviewDurationMinutes[] = [5, 15, 30, 45];
 
-function suggestRolesFromProfile(profile: ExtractedCandidateData): string[] {
-  const suggestions = new Set<string>();
-  const allSkills = [
+function extractResumeTechnologies(profile: ExtractedCandidateData): string[] {
+  const fromSkills = [
     ...profile.technicalSkills.programmingLanguages,
     ...profile.technicalSkills.frameworks,
+    ...profile.technicalSkills.libraries,
     ...profile.technicalSkills.databases,
+    ...profile.technicalSkills.developerTools,
     ...profile.technicalSkills.platformsAndTechnologies,
-  ]
-    .join(" ")
-    .toLowerCase();
+  ];
+  const fromProjects = profile.projects.flatMap((p) => p.technologies);
 
+  const unique = Array.from(
+    new Set(
+      [...fromSkills, ...fromProjects]
+        .map((item) => item.trim())
+        .filter((item) => item.length > 0)
+    )
+  ).slice(0, 20);
+
+  if (unique.length > 0) {
+    return unique;
+  }
+
+  return ["General Problem Solving", "Software Engineering Fundamentals"];
+}
+
+function suggestRolesFromProfile(
+  profile: ExtractedCandidateData,
+  technologies: string[]
+): string[] {
+  const suggestions = new Set<string>();
   const latestTitle = profile.workExperience[0]?.jobTitle?.trim();
   if (latestTitle) {
     suggestions.add(latestTitle);
   }
 
+  const joined = technologies.join(" ").toLowerCase();
   if (
-    allSkills.includes("react") ||
-    allSkills.includes("next") ||
-    allSkills.includes("typescript")
+    joined.includes("react") ||
+    joined.includes("next") ||
+    joined.includes("typescript")
   ) {
-    suggestions.add("Frontend / Full-Stack Engineer");
+    suggestions.add("Frontend / Full-Stack Developer");
   }
   if (
-    allSkills.includes("node") ||
-    allSkills.includes("java") ||
-    allSkills.includes("go") ||
-    allSkills.includes("sql") ||
-    allSkills.includes("postgres")
+    joined.includes("java") ||
+    joined.includes("spring") ||
+    joined.includes("node") ||
+    joined.includes("sql")
   ) {
-    suggestions.add("Backend Software Engineer");
+    suggestions.add("Backend Software Developer");
   }
   if (
-    allSkills.includes("python") ||
-    allSkills.includes("tensorflow") ||
-    allSkills.includes("pytorch") ||
-    allSkills.includes("ml")
+    joined.includes("python") ||
+    joined.includes("tensorflow") ||
+    joined.includes("pytorch")
   ) {
     suggestions.add("AI / Data Engineer");
   }
 
-  suggestions.add("Full-Stack Software Engineer");
+  suggestions.add("Full-Stack Developer");
   suggestions.add("Software Engineer");
 
   return Array.from(suggestions).slice(0, 4);
@@ -95,20 +114,35 @@ export function InterviewConfigForm({
   initialConfig,
   onSubmit,
 }: InterviewConfigFormProps) {
-  const suggestedRoles = useMemo(
-    () => suggestRolesFromProfile(profile),
+  const resumeTechnologies = useMemo(
+    () => extractResumeTechnologies(profile),
     [profile]
+  );
+  const suggestedRoles = useMemo(
+    () => suggestRolesFromProfile(profile, resumeTechnologies),
+    [profile, resumeTechnologies]
   );
 
   const [role, setRole] = useState(
     initialConfig?.role ?? suggestedRoles[0] ?? "Software Engineer"
   );
+  const [selectedTechnologies, setSelectedTechnologies] = useState<string[]>(
+    initialConfig?.selectedTechnologies?.length
+      ? initialConfig.selectedTechnologies
+      : resumeTechnologies.slice(0, 12)
+  );
   const [difficulty, setDifficulty] = useState<InterviewDifficulty>(
     initialConfig?.difficulty ?? "INTERMEDIATE"
   );
   const [durationMinutes, setDurationMinutes] =
-    useState<InterviewDurationMinutes>(initialConfig?.durationMinutes ?? 10);
+    useState<InterviewDurationMinutes>(initialConfig?.durationMinutes ?? 15);
   const [error, setError] = useState<string | null>(null);
+
+  const toggleTechnology = (tech: string) => {
+    setSelectedTechnologies((prev) =>
+      prev.includes(tech) ? prev.filter((item) => item !== tech) : [...prev, tech]
+    );
+  };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -117,9 +151,14 @@ export function InterviewConfigForm({
       setError("Please enter or select a target role (at least 2 characters).");
       return;
     }
+    if (selectedTechnologies.length === 0) {
+      setError("Select at least one technology from your resume to focus on.");
+      return;
+    }
     setError(null);
     onSubmit({
       role: trimmedRole,
+      selectedTechnologies,
       difficulty,
       durationMinutes,
     });
@@ -135,8 +174,8 @@ export function InterviewConfigForm({
           Step 3: Interview Configuration
         </h1>
         <p className="text-sm text-neutral-400">
-          Choose your target role, difficulty level, and session duration before
-          starting the real-time voice interview.
+          Select your target role, focus technologies from your analyzed resume,
+          difficulty level, and session duration.
         </p>
       </div>
 
@@ -154,7 +193,7 @@ export function InterviewConfigForm({
           value={role}
           onChange={(e) => setRole(e.target.value)}
           maxLength={120}
-          placeholder="e.g., Full-Stack Engineer"
+          placeholder="e.g., Full-Stack Developer"
           className="w-full rounded-lg border border-neutral-700 bg-black px-3.5 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:border-white focus:outline-none"
         />
 
@@ -173,6 +212,54 @@ export function InterviewConfigForm({
                 }`}
               >
                 {suggestion}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="flex items-center gap-2 text-sm font-medium text-white">
+            <Code2 className="h-4 w-4 text-neutral-400" aria-hidden="true" />
+            Technologies from Your Resume ({selectedTechnologies.length} selected)
+          </span>
+          <div className="flex items-center gap-3 text-xs">
+            <button
+              type="button"
+              onClick={() => setSelectedTechnologies(resumeTechnologies)}
+              className="text-neutral-400 hover:text-white"
+            >
+              Select All
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setSelectedTechnologies(resumeTechnologies.slice(0, 1))
+              }
+              className="text-neutral-400 hover:text-white"
+            >
+              Minimal
+            </button>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {resumeTechnologies.map((tech) => {
+            const active = selectedTechnologies.includes(tech);
+            return (
+              <button
+                key={tech}
+                type="button"
+                onClick={() => toggleTechnology(tech)}
+                aria-pressed={active}
+                className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                  active
+                    ? "border-white bg-white text-black"
+                    : "border-neutral-800 bg-black text-neutral-400 hover:border-neutral-600 hover:text-white"
+                }`}
+              >
+                {tech}
               </button>
             );
           })}
@@ -246,7 +333,7 @@ export function InterviewConfigForm({
 
       <div className="flex justify-end border-t border-neutral-800 pt-5">
         <MagneticLiquidButton type="submit" variant="primary">
-          Next Step: Start Voice Interview
+          Next Step: Enter Interview Room
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </MagneticLiquidButton>
       </div>

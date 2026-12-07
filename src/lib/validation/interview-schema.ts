@@ -1,9 +1,12 @@
 import { z } from "zod";
+import type { ExtractedCandidateData } from "@/types/candidate";
 import type {
+  InternalAnswerEvaluation,
   InterviewConfig,
+  InterviewDifficulty,
+  InterviewDurationMinutes,
   InterviewPerformanceReport,
 } from "@/types/interview";
-import type { ExtractedCandidateData } from "@/types/candidate";
 
 const trimmedString = z.string().trim().min(1).max(4000);
 const nullableTrimmed = z.string().trim().nullable();
@@ -73,12 +76,16 @@ const candidateProfileInputSchema: z.ZodType<ExtractedCandidateData> = z.object(
 
 export const InterviewConfigSchema: z.ZodType<InterviewConfig> = z.object({
   role: z.string().trim().min(2).max(120),
-  difficulty: z.enum(["BEGINNER", "INTERMEDIATE", "SENIOR"]),
+  selectedTechnologies: z
+    .array(z.string().trim().min(1).max(80))
+    .min(1)
+    .max(30),
+  difficulty: z.enum(["BEGINNER", "INTERMEDIATE", "ADVANCED"]),
   durationMinutes: z.union([
     z.literal(5),
-    z.literal(10),
     z.literal(15),
     z.literal(30),
+    z.literal(45),
   ]),
 });
 
@@ -87,65 +94,91 @@ const InterviewHistoryItemSchema = z.object({
   text: trimmedString,
 });
 
-export const InterviewTurnRequestSchema = z.object({
+export const InterviewStartRequestSchema = z.object({
   candidateProfile: candidateProfileInputSchema,
   config: InterviewConfigSchema,
-  messages: z.array(InterviewHistoryItemSchema).max(60),
-  remainingSeconds: z.number().int().min(0).max(3600),
+});
+
+export const InterviewTurnRequestSchema = z.object({
+  interviewToken: z.string().trim().min(10).max(20_000),
+  submissionId: z.string().trim().min(4).max(100),
+  latestAnswer: z.string().trim().min(1).max(4000),
+  messages: z.array(InterviewHistoryItemSchema).min(1).max(60),
 });
 
 export const InterviewReportRequestSchema = z.object({
-  candidateProfile: candidateProfileInputSchema,
-  config: InterviewConfigSchema,
+  interviewToken: z.string().trim().min(10).max(20_000),
   messages: z.array(InterviewHistoryItemSchema).min(1).max(60),
-  elapsedSeconds: z.number().int().min(0).max(3600),
 });
 
-const GeminiTurnOutputSchema = z.object({
-  reply: z.string().trim().min(5).max(1800),
+const GeminiOpeningOutputSchema = z.object({
+  reply: z.string().trim().min(10).max(2000),
   topic: z.string().trim().min(2).max(120),
-  questionNumber: z.number().int().min(1).max(40),
+  questionNumber: z.number().int().min(1).max(1),
+});
+
+const InternalEvaluationSchema: z.ZodType<InternalAnswerEvaluation> = z.object({
+  questionNumber: z.number().int().min(1).max(50),
+  topic: z.string().trim().min(2).max(120),
+  technicalAccuracy: z.enum(["STRONG", "PARTIAL", "WEAK"]),
+  completeness: z.enum(["COMPLETE", "INCOMPLETE"]),
+  clarity: z.enum(["CLEAR", "UNCLEAR"]),
+  notes: z.string().trim().min(3).max(500),
+});
+
+const GeminiTurnAdvanceOutputSchema = z.object({
+  reply: z.string().trim().min(5).max(2000),
+  topic: z.string().trim().min(2).max(120),
+  questionNumber: z.number().int().min(1).max(50),
   shouldConclude: z.boolean(),
+  internalEvaluation: InternalEvaluationSchema,
 });
 
 const GeminiReportOutputSchema = z.object({
   overallScore: z.number().min(0).max(100),
   readinessVerdict: z.string().trim().min(2).max(120),
-  executiveSummary: z.string().trim().min(10).max(1500),
+  executiveSummary: z.string().trim().min(10).max(1800),
   categoryScores: z
     .array(
       z.object({
         category: z.string().trim().min(2).max(80),
         score: z.number().min(0).max(100),
-        summary: z.string().trim().min(4).max(400),
+        summary: z.string().trim().min(4).max(450),
       })
     )
-    .min(3)
+    .min(6)
     .max(6),
-  strengths: z.array(z.string().trim().min(2)).min(1).max(8),
-  areasToImprove: z.array(z.string().trim().min(2)).min(1).max(8),
+  strongAreas: z.array(z.string().trim().min(2)).min(1).max(8),
+  weakAreas: z.array(z.string().trim().min(2)).min(1).max(8),
+  topicsRequiringImprovement: z.array(z.string().trim().min(2)).min(1).max(8),
+  learningResources: z.array(z.string().trim().min(2)).min(1).max(8),
+  suggestedNextDifficulty: z.enum(["BEGINNER", "INTERMEDIATE", "ADVANCED"]),
   questionFeedback: z
     .array(
       z.object({
-        question: z.string().trim().min(2).max(500),
-        assessment: z.string().trim().min(4).max(600),
-        improvementTip: z.string().trim().min(4).max(500),
+        question: z.string().trim().min(2).max(600),
+        candidateAnswer: z.string().trim().min(1).max(2000),
+        technicalEvaluation: z.string().trim().min(4).max(700),
+        whatDidWell: z.string().trim().min(2).max(500),
+        whatWasMissingOrIncorrect: z.string().trim().min(2).max(500),
+        suggestedImprovedAnswer: z.string().trim().min(4).max(1000),
       })
     )
-    .max(20),
+    .min(1)
+    .max(30),
   improvementRoadmap: z
     .array(
       z.object({
         phase: z.string().trim().min(2).max(80),
         focus: z.string().trim().min(2).max(160),
-        action: z.string().trim().min(4).max(500),
+        action: z.string().trim().min(4).max(600),
       })
     )
     .min(2)
     .max(6),
 });
 
-export function parseGeminiInterviewTurnResponse(rawText: string) {
+export function parseGeminiOpeningResponse(rawText: string) {
   let parsed: unknown;
   try {
     parsed = JSON.parse(rawText);
@@ -153,11 +186,30 @@ export function parseGeminiInterviewTurnResponse(rawText: string) {
     return { ok: false as const, reason: "Model returned invalid JSON." };
   }
 
-  const result = GeminiTurnOutputSchema.safeParse(parsed);
+  const result = GeminiOpeningOutputSchema.safeParse(parsed);
   if (!result.success) {
     return {
       ok: false as const,
-      reason: "Interview turn output failed schema validation.",
+      reason: "Opening interview question failed schema validation.",
+    };
+  }
+
+  return { ok: true as const, data: result.data };
+}
+
+export function parseGeminiTurnAdvanceResponse(rawText: string) {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawText);
+  } catch {
+    return { ok: false as const, reason: "Model returned invalid JSON." };
+  }
+
+  const result = GeminiTurnAdvanceOutputSchema.safeParse(parsed);
+  if (!result.success) {
+    return {
+      ok: false as const,
+      reason: "Interview turn evaluation failed schema validation.",
     };
   }
 
@@ -166,7 +218,12 @@ export function parseGeminiInterviewTurnResponse(rawText: string) {
 
 export function parseGeminiInterviewReportResponse(
   rawText: string,
-  model: string
+  meta: {
+    model: string;
+    difficulty: InterviewDifficulty;
+    durationMinutes: InterviewDurationMinutes;
+    elapsedSeconds: number;
+  }
 ):
   | { ok: true; report: InterviewPerformanceReport }
   | { ok: false; reason: string } {
@@ -190,12 +247,15 @@ export function parseGeminiInterviewReportResponse(
     report: {
       ...result.data,
       overallScore: Math.round(result.data.overallScore),
+      difficulty: meta.difficulty,
+      durationMinutes: meta.durationMinutes,
+      elapsedSeconds: meta.elapsedSeconds,
       categoryScores: result.data.categoryScores.map((item) => ({
         ...item,
         score: Math.round(item.score),
       })),
       generatedAt: new Date().toISOString(),
-      model,
+      model: meta.model,
     },
   };
 }

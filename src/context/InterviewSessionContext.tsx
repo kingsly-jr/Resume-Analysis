@@ -14,39 +14,68 @@ import type {
   InterviewPerformanceReport,
 } from "@/types/interview";
 
-export type VoiceInterviewStatus = "IDLE" | "ACTIVE" | "COMPLETED";
+export type VoiceInterviewStatus =
+  | "IDLE"
+  | "CONFIGURED"
+  | "ACTIVE"
+  | "COMPLETED";
 
 export interface CandidateInterviewSession {
   config: InterviewConfig | null;
+  sessionId: string | null;
+  interviewToken: string | null;
+  startedAtMs: number | null;
+  expiresAtMs: number | null;
   messages: InterviewMessage[];
   status: VoiceInterviewStatus;
-  elapsedSeconds: number;
   currentTopic: string | null;
+  currentQuestionNumber: number;
   report: InterviewPerformanceReport | null;
 }
 
 const EMPTY_SESSION: CandidateInterviewSession = {
   config: null,
+  sessionId: null,
+  interviewToken: null,
+  startedAtMs: null,
+  expiresAtMs: null,
   messages: [],
   status: "IDLE",
-  elapsedSeconds: 0,
   currentTopic: null,
+  currentQuestionNumber: 0,
   report: null,
 };
 
 interface InterviewSessionContextValue {
   getInterviewSession: (candidateId: string) => CandidateInterviewSession;
   saveInterviewConfig: (candidateId: string, config: InterviewConfig) => void;
-  appendInterviewMessage: (
+  beginActiveSession: (
     candidateId: string,
-    message: InterviewMessage,
-    topic?: string
+    payload: {
+      sessionId: string;
+      interviewToken: string;
+      startedAtMs: number;
+      expiresAtMs: number;
+      openingMessage: InterviewMessage;
+      topic: string;
+      questionNumber: number;
+    }
   ) => void;
-  setInterviewStatus: (
+  appendCandidateReply: (
     candidateId: string,
-    status: VoiceInterviewStatus,
-    elapsedSeconds?: number
+    message: InterviewMessage
   ) => void;
+  applyAiTurnUpdate: (
+    candidateId: string,
+    payload: {
+      interviewToken: string;
+      aiMessage: InterviewMessage;
+      topic: string;
+      questionNumber: number;
+      shouldConclude: boolean;
+    }
+  ) => void;
+  completeInterviewSession: (candidateId: string) => void;
   saveInterviewReport: (
     candidateId: string,
     report: InterviewPerformanceReport
@@ -59,8 +88,8 @@ const InterviewSessionContext = createContext<
 >(undefined);
 
 /**
- * Stores interview configuration, voice transcript, and performance report
- * strictly in React in-memory state per candidate ID (never persisted).
+ * Stores interview configuration, signed session token, conversation transcript,
+ * and evaluation report strictly in React in-memory state (never persisted).
  */
 export function InterviewSessionProvider({
   children,
@@ -79,31 +108,67 @@ export function InterviewSessionProvider({
 
   const saveInterviewConfig = useCallback(
     (candidateId: string, config: InterviewConfig) => {
-      setSessionsByCandidate((prev) => ({
-        ...prev,
-        [candidateId]: {
-          config,
-          messages: [],
-          status: "IDLE",
-          elapsedSeconds: 0,
-          currentTopic: null,
-          report: null,
-        },
-      }));
+      setSessionsByCandidate((prev) => {
+        const existing = prev[candidateId];
+        if (existing?.status === "ACTIVE") {
+          return prev;
+        }
+        return {
+          ...prev,
+          [candidateId]: {
+            ...EMPTY_SESSION,
+            config,
+            status: "CONFIGURED",
+          },
+        };
+      });
     },
     []
   );
 
-  const appendInterviewMessage = useCallback(
-    (candidateId: string, message: InterviewMessage, topic?: string) => {
+  const beginActiveSession = useCallback(
+    (
+      candidateId: string,
+      payload: {
+        sessionId: string;
+        interviewToken: string;
+        startedAtMs: number;
+        expiresAtMs: number;
+        openingMessage: InterviewMessage;
+        topic: string;
+        questionNumber: number;
+      }
+    ) => {
       setSessionsByCandidate((prev) => {
         const existing = prev[candidateId] ?? EMPTY_SESSION;
         return {
           ...prev,
           [candidateId]: {
             ...existing,
-            status: existing.status === "IDLE" ? "ACTIVE" : existing.status,
-            currentTopic: topic ?? existing.currentTopic,
+            sessionId: payload.sessionId,
+            interviewToken: payload.interviewToken,
+            startedAtMs: payload.startedAtMs,
+            expiresAtMs: payload.expiresAtMs,
+            status: "ACTIVE",
+            currentTopic: payload.topic,
+            currentQuestionNumber: payload.questionNumber,
+            messages: [payload.openingMessage],
+            report: null,
+          },
+        };
+      });
+    },
+    []
+  );
+
+  const appendCandidateReply = useCallback(
+    (candidateId: string, message: InterviewMessage) => {
+      setSessionsByCandidate((prev) => {
+        const existing = prev[candidateId] ?? EMPTY_SESSION;
+        return {
+          ...prev,
+          [candidateId]: {
+            ...existing,
             messages: [...existing.messages, message],
           },
         };
@@ -112,11 +177,16 @@ export function InterviewSessionProvider({
     []
   );
 
-  const setInterviewStatus = useCallback(
+  const applyAiTurnUpdate = useCallback(
     (
       candidateId: string,
-      status: VoiceInterviewStatus,
-      elapsedSeconds?: number
+      payload: {
+        interviewToken: string;
+        aiMessage: InterviewMessage;
+        topic: string;
+        questionNumber: number;
+        shouldConclude: boolean;
+      }
     ) => {
       setSessionsByCandidate((prev) => {
         const existing = prev[candidateId] ?? EMPTY_SESSION;
@@ -124,14 +194,31 @@ export function InterviewSessionProvider({
           ...prev,
           [candidateId]: {
             ...existing,
-            status,
-            elapsedSeconds: elapsedSeconds ?? existing.elapsedSeconds,
+            interviewToken: payload.interviewToken,
+            status: payload.shouldConclude ? "COMPLETED" : existing.status,
+            currentTopic: payload.topic,
+            currentQuestionNumber: payload.questionNumber,
+            messages: [...existing.messages, payload.aiMessage],
           },
         };
       });
     },
     []
   );
+
+  const completeInterviewSession = useCallback((candidateId: string) => {
+    setSessionsByCandidate((prev) => {
+      const existing = prev[candidateId];
+      if (!existing) return prev;
+      return {
+        ...prev,
+        [candidateId]: {
+          ...existing,
+          status: "COMPLETED",
+        },
+      };
+    });
+  }, []);
 
   const saveInterviewReport = useCallback(
     (candidateId: string, report: InterviewPerformanceReport) => {
@@ -162,16 +249,20 @@ export function InterviewSessionProvider({
     () => ({
       getInterviewSession,
       saveInterviewConfig,
-      appendInterviewMessage,
-      setInterviewStatus,
+      beginActiveSession,
+      appendCandidateReply,
+      applyAiTurnUpdate,
+      completeInterviewSession,
       saveInterviewReport,
       resetInterviewSession,
     }),
     [
       getInterviewSession,
       saveInterviewConfig,
-      appendInterviewMessage,
-      setInterviewStatus,
+      beginActiveSession,
+      appendCandidateReply,
+      applyAiTurnUpdate,
+      completeInterviewSession,
       saveInterviewReport,
       resetInterviewSession,
     ]

@@ -1,6 +1,8 @@
 import type {
   InterviewReportApiPayload,
   InterviewReportResponse,
+  InterviewStartApiPayload,
+  InterviewStartResponse,
   InterviewTurnApiPayload,
   InterviewTurnResponse,
 } from "@/types/interview";
@@ -11,7 +13,10 @@ async function postJson<TPayload, TResponse extends { ok: boolean }>(
   networkErrorMessage: string
 ): Promise<
   | TResponse
-  | { ok: false; error: { code: "INTERNAL_ERROR"; message: string; retryable: true } }
+  | {
+      ok: false;
+      error: { code: "INTERNAL_ERROR"; message: string; retryable: true };
+    }
 > {
   try {
     const response = await fetch(url, {
@@ -47,6 +52,16 @@ async function postJson<TPayload, TResponse extends { ok: boolean }>(
       },
     };
   }
+}
+
+export async function startInterviewSession(
+  payload: InterviewStartApiPayload
+): Promise<InterviewStartResponse> {
+  return postJson<InterviewStartApiPayload, InterviewStartResponse>(
+    "/api/interview/start",
+    payload,
+    "Network error while starting your AI interview. Check your connection and retry."
+  );
 }
 
 export async function requestInterviewTurn(

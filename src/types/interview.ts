@@ -1,12 +1,13 @@
 import type { ApiErrorCode } from "@/types/api";
 import type { ExtractedCandidateData } from "@/types/candidate";
 
-export type InterviewDifficulty = "BEGINNER" | "INTERMEDIATE" | "SENIOR";
+export type InterviewDifficulty = "BEGINNER" | "INTERMEDIATE" | "ADVANCED";
 
-export type InterviewDurationMinutes = 5 | 10 | 15 | 30;
+export type InterviewDurationMinutes = 5 | 15 | 30 | 45;
 
 export interface InterviewConfig {
   role: string;
+  selectedTechnologies: string[];
   difficulty: InterviewDifficulty;
   durationMinutes: InterviewDurationMinutes;
 }
@@ -15,7 +16,41 @@ export interface InterviewMessage {
   id: string;
   speaker: "AI" | "CANDIDATE";
   text: string;
+  questionNumber?: number;
+  topic?: string;
   createdAt: string;
+}
+
+export interface InternalAnswerEvaluation {
+  questionNumber: number;
+  topic: string;
+  technicalAccuracy: "STRONG" | "PARTIAL" | "WEAK";
+  completeness: "COMPLETE" | "INCOMPLETE";
+  clarity: "CLEAR" | "UNCLEAR";
+  notes: string;
+}
+
+export interface CompactResumeDigest {
+  candidateName: string | null;
+  levelClassification: "FRESHER" | "EXPERIENCED" | "UNCLEAR";
+  totalProfessionalExperience: string | null;
+  skills: string[];
+  workExperience: Array<{
+    company: string | null;
+    jobTitle: string | null;
+    duration: string | null;
+    highlights: string[];
+  }>;
+  projects: Array<{
+    name: string | null;
+    description: string | null;
+    technologies: string[];
+  }>;
+  education: Array<{
+    degree: string | null;
+    fieldOfStudy: string | null;
+    institution: string | null;
+  }>;
 }
 
 export interface InterviewCategoryScore {
@@ -26,8 +61,11 @@ export interface InterviewCategoryScore {
 
 export interface InterviewQuestionFeedback {
   question: string;
-  assessment: string;
-  improvementTip: string;
+  candidateAnswer: string;
+  technicalEvaluation: string;
+  whatDidWell: string;
+  whatWasMissingOrIncorrect: string;
+  suggestedImprovedAnswer: string;
 }
 
 export interface InterviewRoadmapItem {
@@ -40,36 +78,59 @@ export interface InterviewPerformanceReport {
   overallScore: number;
   readinessVerdict: string;
   executiveSummary: string;
+  difficulty: InterviewDifficulty;
+  durationMinutes: InterviewDurationMinutes;
+  elapsedSeconds: number;
   categoryScores: InterviewCategoryScore[];
-  strengths: string[];
-  areasToImprove: string[];
+  strongAreas: string[];
+  weakAreas: string[];
+  topicsRequiringImprovement: string[];
+  learningResources: string[];
+  suggestedNextDifficulty: InterviewDifficulty;
   questionFeedback: InterviewQuestionFeedback[];
   improvementRoadmap: InterviewRoadmapItem[];
   generatedAt: string;
   model: string;
 }
 
-export interface InterviewTurnApiPayload {
+export interface InterviewStartApiPayload {
   candidateProfile: ExtractedCandidateData;
   config: InterviewConfig;
+}
+
+export interface InterviewStartSuccessResponse {
+  ok: true;
+  sessionId: string;
+  interviewToken: string;
+  startedAtMs: number;
+  expiresAtMs: number;
+  reply: string;
+  topic: string;
+  questionNumber: number;
+  model: string;
+}
+
+export interface InterviewTurnApiPayload {
+  interviewToken: string;
+  submissionId: string;
+  latestAnswer: string;
   messages: Array<{ speaker: "AI" | "CANDIDATE"; text: string }>;
-  remainingSeconds: number;
 }
 
 export interface InterviewTurnSuccessResponse {
   ok: true;
+  interviewToken: string;
   reply: string;
   topic: string;
   questionNumber: number;
   shouldConclude: boolean;
+  remainingSeconds: number;
   model: string;
 }
 
 export interface InterviewReportApiPayload {
-  candidateProfile: ExtractedCandidateData;
-  config: InterviewConfig;
+  interviewToken: string;
   messages: Array<{ speaker: "AI" | "CANDIDATE"; text: string }>;
-  elapsedSeconds: number;
 }
 
 export interface InterviewReportSuccessResponse {
@@ -85,6 +146,10 @@ export interface InterviewApiErrorResponse {
     retryable: boolean;
   };
 }
+
+export type InterviewStartResponse =
+  | InterviewStartSuccessResponse
+  | InterviewApiErrorResponse;
 
 export type InterviewTurnResponse =
   | InterviewTurnSuccessResponse

@@ -55,6 +55,32 @@ export default function InterviewConfigurePage() {
     );
   }
 
+  if (session.status === "ACTIVE") {
+    return (
+      <div className="mx-auto w-full max-w-4xl space-y-6 py-4 sm:py-6">
+        <InterviewStepStepper currentStep={3} candidateName={displayName} />
+        <div className="rounded-xl border border-neutral-800 bg-neutral-950 p-6 text-center">
+          <h1 className="text-lg font-semibold text-white">
+            Interview Currently In Progress
+          </h1>
+          <p className="mx-auto mt-2 max-w-lg text-sm text-neutral-400">
+            Configuration is locked while your active session is running (
+            {session.config?.role} • {session.config?.difficulty} •{" "}
+            {session.config?.durationMinutes} min).
+          </p>
+          <div className="mt-5">
+            <MagneticLiquidButton
+              href={`/ai-interview-process/${candidate.id}/interview`}
+              variant="primary"
+            >
+              Resume Active Interview
+            </MagneticLiquidButton>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const handleSubmit = (config: InterviewConfig) => {
     saveInterviewConfig(candidate.id, config);
     router.push(`/ai-interview-process/${candidate.id}/interview`);

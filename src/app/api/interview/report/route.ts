@@ -1,7 +1,7 @@
 import "server-only";
 
 import { processInterviewReportRequest } from "@/lib/server/interview-handler";
-import { generateInterviewReport } from "@/services/server/gemini-interview-service";
+import { generateDetailedInterviewReport } from "@/services/server/gemini-interview-service";
 import { checkRateLimit, extractClientKey } from "@/services/server/rate-limiter";
 
 export const runtime = "nodejs";
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   return processInterviewReportRequest(request, {
-    runReport: generateInterviewReport,
+    runReport: generateDetailedInterviewReport,
     checkLimit: (headers) => checkRateLimit(extractClientKey(headers)),
   });
 }

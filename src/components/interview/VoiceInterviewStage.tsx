@@ -4,18 +4,24 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   ArrowRight,
+  CheckCircle2,
   Clock,
+  LogOut,
   Mic,
   MicOff,
   RotateCcw,
   Send,
+  UserCheck,
   Volume2,
   VolumeX,
 } from "lucide-react";
 import { CircularBars } from "@/components/ui/CircularBars";
 import { MagneticLiquidButton } from "@/components/ui/MagneticLiquidButton";
 import { useInterviewSession } from "@/context/InterviewSessionContext";
-import { requestInterviewTurn } from "@/services/client/interview-client";
+import {
+  requestInterviewTurn,
+  startInterviewSession,
+} from "@/services/client/interview-client";
 import type { ExtractedCandidateData } from "@/types/candidate";
 import type { InterviewConfig } from "@/types/interview";
 
@@ -46,7 +52,6 @@ interface SpeechRecognitionLike {
   onend: (() => void) | null;
   start: () => void;
   stop: () => void;
-  abort: () => void;
 }
 
 type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
@@ -74,6 +79,7 @@ interface VoiceInterviewStageProps {
   profile: ExtractedCandidateData;
   config: InterviewConfig;
   onViewReport: () => void;
+  onExitDiscard: () => void;
 }
 
 const DEFAULT_AUDIO_BARS = [16, 22, 18, 26, 20, 24, 18, 22];
@@ -83,25 +89,32 @@ export function VoiceInterviewStage({
   profile,
   config,
   onViewReport,
+  onExitDiscard,
 }: VoiceInterviewStageProps) {
   const {
     getInterviewSession,
-    appendInterviewMessage,
-    setInterviewStatus,
+    beginActiveSession,
+    appendCandidateReply,
+    applyAiTurnUpdate,
+    completeInterviewSession,
+    resetInterviewSession,
   } = useInterviewSession();
   const session = getInterviewSession(candidateId);
   const totalDurationSeconds = config.durationMinutes * 60;
 
   const [remainingSeconds, setRemainingSeconds] = useState(
-    Math.max(0, totalDurationSeconds - session.elapsedSeconds)
+    totalDurationSeconds
   );
-  const [isAiThinking, setIsAiThinking] = useState(false);
+  const [isStarting, setIsStarting] = useState(false);
+  const [isEvaluatingReply, setIsEvaluatingReply] = useState(false);
+  const [nextQuestionNotice, setNextQuestionNotice] = useState(false);
   const [isAiSpeaking, setIsAiSpeaking] = useState(false);
   const [isVoiceMuted, setIsVoiceMuted] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [micLevels, setMicLevels] = useState<number[]>(DEFAULT_AUDIO_BARS);
   const [finalDraft, setFinalDraft] = useState("");
   const [interimDraft, setInterimDraft] = useState("");
+  const [confirmExitOpen, setConfirmExitOpen] = useState(false);
   const [speechSupported] = useState(() =>
     Boolean(getSpeechRecognitionConstructor())
   );
@@ -111,12 +124,8 @@ export function VoiceInterviewStage({
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const meterFrameRef = useRef<number | null>(null);
-  const initRequestedRef = useRef(false);
-  const remainingRef = useRef(remainingSeconds);
-
-  useEffect(() => {
-    remainingRef.current = remainingSeconds;
-  }, [remainingSeconds]);
+  const activeSubmissionIdRef = useRef<string | null>(null);
+  const noticeTimerRef = useRef<number | null>(null);
 
   const stopSpeechOutput = useCallback(() => {
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
@@ -177,111 +186,110 @@ export function VoiceInterviewStage({
     [isVoiceMuted]
   );
 
+  const triggerNextQuestionReadyBanner = useCallback(() => {
+    if (noticeTimerRef.current !== null) {
+      window.clearTimeout(noticeTimerRef.current);
+    }
+    setNextQuestionNotice(true);
+    noticeTimerRef.current = window.setTimeout(() => {
+      setNextQuestionNotice(false);
+    }, 3500);
+  }, []);
+
   useEffect(() => {
     return () => {
+      if (noticeTimerRef.current !== null) {
+        window.clearTimeout(noticeTimerRef.current);
+      }
       stopMicrophone();
       stopSpeechOutput();
     };
   }, [stopMicrophone, stopSpeechOutput]);
 
+  const isCompleted = session.status === "COMPLETED";
+  const isActive = session.status === "ACTIVE" && Boolean(session.interviewToken);
+
   useEffect(() => {
-    if (session.messages.length > 0 || initRequestedRef.current) {
+    if (!isActive || !session.expiresAtMs || isCompleted) {
       return;
     }
 
-    initRequestedRef.current = true;
-    let active = true;
-
-    const loadOpeningQuestion = async () => {
-      setIsAiThinking(true);
-      setErrorMessage(null);
-
-      const response = await requestInterviewTurn({
-        candidateProfile: profile,
-        config,
-        messages: [],
-        remainingSeconds: totalDurationSeconds,
-      });
-
-      if (!active) {
-        return;
-      }
-
-      setIsAiThinking(false);
-
-      if (!response.ok) {
-        setErrorMessage(response.error.message);
-        initRequestedRef.current = false;
-        return;
-      }
-
-      appendInterviewMessage(
-        candidateId,
-        {
-          id: crypto.randomUUID(),
-          speaker: "AI",
-          text: response.reply,
-          createdAt: new Date().toISOString(),
-        },
-        response.topic
+    const syncRemaining = () => {
+      const secsLeft = Math.max(
+        0,
+        Math.ceil(((session.expiresAtMs ?? 0) - Date.now()) / 1000)
       );
-      setInterviewStatus(candidateId, "ACTIVE", 0);
-      speakText(response.reply);
+      setRemainingSeconds(secsLeft);
+      if (secsLeft <= 0) {
+        stopMicrophone();
+        stopSpeechOutput();
+        completeInterviewSession(candidateId);
+      }
     };
 
-    void loadOpeningQuestion();
+    const frame = window.requestAnimationFrame(syncRemaining);
+    const interval = window.setInterval(syncRemaining, 1000);
 
     return () => {
-      active = false;
+      window.cancelAnimationFrame(frame);
+      window.clearInterval(interval);
     };
   }, [
-    appendInterviewMessage,
     candidateId,
-    config,
-    profile,
-    session.messages.length,
-    setInterviewStatus,
-    speakText,
-    totalDurationSeconds,
+    completeInterviewSession,
+    isActive,
+    isCompleted,
+    session.expiresAtMs,
+    stopMicrophone,
+    stopSpeechOutput,
   ]);
 
-  const isCompleted = session.status === "COMPLETED" || remainingSeconds <= 0;
-
-  useEffect(() => {
-    if (
-      session.status !== "ACTIVE" ||
-      isCompleted ||
-      session.messages.length === 0
-    ) {
+  const handleStartReadyInterview = async () => {
+    if (isStarting || isActive) {
       return;
     }
 
-    const interval = window.setInterval(() => {
-      setRemainingSeconds((prev) => {
-        if (prev <= 1) {
-          stopMicrophone();
-          stopSpeechOutput();
-          setInterviewStatus(candidateId, "COMPLETED", totalDurationSeconds);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
+    setIsStarting(true);
+    setErrorMessage(null);
 
-    return () => window.clearInterval(interval);
-  }, [
-    candidateId,
-    isCompleted,
-    session.messages.length,
-    session.status,
-    setInterviewStatus,
-    stopMicrophone,
-    stopSpeechOutput,
-    totalDurationSeconds,
-  ]);
+    const response = await startInterviewSession({
+      candidateProfile: profile,
+      config,
+    });
+
+    setIsStarting(false);
+
+    if (!response.ok) {
+      setErrorMessage(response.error.message);
+      return;
+    }
+
+    beginActiveSession(candidateId, {
+      sessionId: response.sessionId,
+      interviewToken: response.interviewToken,
+      startedAtMs: response.startedAtMs,
+      expiresAtMs: response.expiresAtMs,
+      openingMessage: {
+        id: crypto.randomUUID(),
+        speaker: "AI",
+        text: response.reply,
+        questionNumber: response.questionNumber,
+        topic: response.topic,
+        createdAt: new Date().toISOString(),
+      },
+      topic: response.topic,
+      questionNumber: response.questionNumber,
+    });
+
+    setRemainingSeconds(
+      Math.max(0, Math.ceil((response.expiresAtMs - Date.now()) / 1000))
+    );
+    triggerNextQuestionReadyBanner();
+    speakText(response.reply);
+  };
 
   const startMicrophone = async () => {
-    if (isCompleted || isAiThinking || isListening) {
+    if (!isActive || isCompleted || isEvaluatingReply || isListening) {
       return;
     }
 
@@ -291,7 +299,7 @@ export function VoiceInterviewStage({
     const RecognitionCtor = getSpeechRecognitionConstructor();
     if (!RecognitionCtor) {
       setErrorMessage(
-        "Live browser voice recognition is unavailable in this browser. Type your reply below and click Send Answer."
+        "Voice recognition is unavailable in this browser. Please type your response in the answer box."
       );
       return;
     }
@@ -331,7 +339,7 @@ export function VoiceInterviewStage({
         }
       } catch {
         setErrorMessage(
-          "Microphone permission was denied. Allow mic access to speak or type your answer below."
+          "Microphone access was denied. You can continue answering with the multiline text box."
         );
         return;
       }
@@ -363,7 +371,7 @@ export function VoiceInterviewStage({
     recognition.onerror = (event) => {
       if (event.error !== "no-speech" && event.error !== "aborted") {
         setErrorMessage(
-          `Microphone input interrupted (${event.error}). You can retry the mic or type your answer.`
+          `Microphone input interrupted (${event.error}). Retry mic or type your answer.`
         );
       }
       stopMicrophone();
@@ -384,160 +392,347 @@ export function VoiceInterviewStage({
   };
 
   const submitAnswer = async () => {
-    if (isAiThinking || isCompleted) {
+    if (
+      !isActive ||
+      isEvaluatingReply ||
+      isCompleted ||
+      !session.interviewToken ||
+      activeSubmissionIdRef.current !== null
+    ) {
       return;
     }
 
     stopMicrophone();
     const combinedReply = `${finalDraft} ${interimDraft}`.trim();
     if (!combinedReply) {
-      setErrorMessage("Speak into your microphone or type your reply first.");
+      setErrorMessage("Please enter your answer or speak into the microphone.");
       return;
     }
 
-    setFinalDraft("");
-    setInterimDraft("");
+    const submissionId = crypto.randomUUID();
+    activeSubmissionIdRef.current = submissionId;
+    setIsEvaluatingReply(true);
     setErrorMessage(null);
+    setNextQuestionNotice(false);
 
-    const candidateMsg = {
+    const candidateMessage = {
       id: crypto.randomUUID(),
       speaker: "CANDIDATE" as const,
       text: combinedReply,
       createdAt: new Date().toISOString(),
     };
-    appendInterviewMessage(candidateId, candidateMsg);
+    appendCandidateReply(candidateId, candidateMessage);
+    setFinalDraft("");
+    setInterimDraft("");
 
-    const historyForApi = [
+    const messagesForApi = [
       ...session.messages.map((m) => ({ speaker: m.speaker, text: m.text })),
       { speaker: "CANDIDATE" as const, text: combinedReply },
     ];
 
-    setIsAiThinking(true);
     const response = await requestInterviewTurn({
-      candidateProfile: profile,
-      config,
-      messages: historyForApi,
-      remainingSeconds: remainingRef.current,
+      interviewToken: session.interviewToken,
+      submissionId,
+      latestAnswer: combinedReply,
+      messages: messagesForApi,
     });
-    setIsAiThinking(false);
+
+    activeSubmissionIdRef.current = null;
+    setIsEvaluatingReply(false);
 
     if (!response.ok) {
+      if (response.error.code === "TIMEOUT") {
+        completeInterviewSession(candidateId);
+      }
       setErrorMessage(response.error.message);
       return;
     }
 
-    appendInterviewMessage(
-      candidateId,
-      {
+    applyAiTurnUpdate(candidateId, {
+      interviewToken: response.interviewToken,
+      aiMessage: {
         id: crypto.randomUUID(),
         speaker: "AI",
         text: response.reply,
+        questionNumber: response.questionNumber,
+        topic: response.topic,
         createdAt: new Date().toISOString(),
       },
-      response.topic
-    );
+      topic: response.topic,
+      questionNumber: response.questionNumber,
+      shouldConclude: response.shouldConclude,
+    });
 
     if (response.shouldConclude) {
-      setInterviewStatus(
-        candidateId,
-        "COMPLETED",
-        Math.max(1, totalDurationSeconds - remainingRef.current)
-      );
+      stopMicrophone();
+      stopSpeechOutput();
+    } else {
+      triggerNextQuestionReadyBanner();
+      speakText(response.reply);
     }
-
-    speakText(response.reply);
   };
 
-  const handleFinishEarly = () => {
+  const handleFinishAndEvaluate = () => {
     stopMicrophone();
     stopSpeechOutput();
-    setInterviewStatus(
-      candidateId,
-      "COMPLETED",
-      Math.max(1, totalDurationSeconds - remainingRef.current)
-    );
+    completeInterviewSession(candidateId);
+    onViewReport();
   };
 
-  const latestAiMessage = [...session.messages]
-    .reverse()
-    .find((m) => m.speaker === "AI");
+  const handleDiscardAndExit = () => {
+    stopMicrophone();
+    stopSpeechOutput();
+    resetInterviewSession(candidateId);
+    onExitDiscard();
+  };
+
+  const candidateName = profile.personalInfo.fullName ?? "Candidate";
   const candidateReplyCount = session.messages.filter(
     (m) => m.speaker === "CANDIDATE"
   ).length;
+  const latestAiMessage = [...session.messages]
+    .reverse()
+    .find((m) => m.speaker === "AI");
   const displayedDraft = `${finalDraft}${interimDraft ? ` ${interimDraft}` : ""}`;
+
+  // PRE-INTERVIEW READY LOBBY (before interview begins)
+  if (!isActive && !isCompleted && session.messages.length === 0) {
+    return (
+      <div className="mx-auto max-w-3xl space-y-6 rounded-xl border border-neutral-800 bg-neutral-950 p-6 sm:p-8">
+        <div className="flex items-start gap-4">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-neutral-700 bg-black text-white">
+            <UserCheck className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <div className="space-y-1.5">
+            <p className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
+              AI Technical Interviewer Ready
+            </p>
+            <h1 className="text-xl font-semibold text-white sm:text-2xl">
+              Are you ready to start your interview, {candidateName}?
+            </h1>
+            <p className="text-sm leading-relaxed text-neutral-300">
+              Your interviewer Alex will welcome you and begin a structured{" "}
+              <strong className="text-white">{config.durationMinutes}-minute</strong>{" "}
+              session tailored to your resume, projects, and selected focus
+              areas. The countdown timer only starts once you click ready below.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid gap-3 rounded-lg border border-neutral-800 bg-black p-4 sm:grid-cols-3">
+          <div>
+            <p className="text-[11px] uppercase tracking-wider text-neutral-500">
+              Role
+            </p>
+            <p className="mt-0.5 text-sm font-medium text-white">
+              {config.role}
+            </p>
+          </div>
+          <div>
+            <p className="text-[11px] uppercase tracking-wider text-neutral-500">
+              Difficulty
+            </p>
+            <p className="mt-0.5 text-sm font-medium text-white">
+              {config.difficulty}
+            </p>
+          </div>
+          <div>
+            <p className="text-[11px] uppercase tracking-wider text-neutral-500">
+              Duration
+            </p>
+            <p className="mt-0.5 text-sm font-medium text-white">
+              {config.durationMinutes} minutes
+            </p>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <p className="text-xs font-medium text-neutral-400">
+            Selected Focus Technologies
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {config.selectedTechnologies.map((tech) => (
+              <span
+                key={tech}
+                className="rounded-full border border-neutral-800 bg-black px-3 py-1 text-xs text-neutral-200"
+              >
+                {tech}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {isStarting ? (
+          <div className="rounded-lg border border-neutral-800 bg-black p-4">
+            <CircularBars
+              size="sm"
+              label="Preparing your personalized opening question..."
+            />
+          </div>
+        ) : null}
+
+        {errorMessage ? (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-lg border border-red-900 bg-red-950/60 p-3 text-xs text-red-200"
+          >
+            <AlertCircle
+              className="mt-0.5 h-4 w-4 shrink-0"
+              aria-hidden="true"
+            />
+            <span>{errorMessage}</span>
+          </div>
+        ) : null}
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-800 pt-5">
+          <button
+            type="button"
+            onClick={() => window.history.back()}
+            className="text-xs font-medium text-neutral-400 underline underline-offset-4 hover:text-white"
+          >
+            Change Configuration
+          </button>
+
+          <MagneticLiquidButton
+            type="button"
+            variant="primary"
+            disabled={isStarting}
+            onClick={() => void handleStartReadyInterview()}
+          >
+            {isStarting ? "Starting Interview..." : "I'm Ready — Start Interview"}
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </MagneticLiquidButton>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-800 bg-neutral-950 p-4 sm:p-5">
-        <div className="space-y-1">
-          <p className="text-xs font-medium uppercase tracking-wider text-neutral-400">
-            {config.role} • {config.difficulty}
-          </p>
-          <h1 className="text-lg font-semibold text-white sm:text-xl">
-            Step 4: Live AI Voice Interview
-          </h1>
-          {session.currentTopic ? (
-            <p className="text-xs text-neutral-400">
-              Current Topic:{" "}
-              <span className="text-neutral-200">{session.currentTopic}</span>
-            </p>
-          ) : null}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div
-            aria-label="Remaining interview time"
-            className="inline-flex items-center gap-2 rounded-full border border-neutral-700 bg-black px-3.5 py-1.5 text-sm font-semibold tabular-nums text-white"
-          >
-            <Clock className="h-4 w-4 text-neutral-300" aria-hidden="true" />
-            {formatTimer(remainingSeconds)}
+      <div className="rounded-xl border border-neutral-800 bg-neutral-950 p-4 sm:p-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full border border-neutral-700 bg-black px-2.5 py-0.5 text-[11px] font-medium text-white">
+                {isCompleted ? "Completed" : "In Progress"}
+              </span>
+              <span className="text-xs font-medium text-neutral-400">
+                {config.role} • {config.difficulty} • {config.durationMinutes}{" "}
+                min
+              </span>
+            </div>
+            <h1 className="text-lg font-semibold text-white sm:text-xl">
+              Step 4: AI Technical Interview
+            </h1>
+            {session.currentTopic ? (
+              <p className="text-xs text-neutral-400">
+                Current Focus:{" "}
+                <span className="text-neutral-200">{session.currentTopic}</span>
+              </p>
+            ) : null}
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              if (!isVoiceMuted) {
-                stopSpeechOutput();
-              }
-              setIsVoiceMuted((prev) => !prev);
-            }}
-            className="inline-flex items-center gap-1.5 rounded-full border border-neutral-700 bg-black px-3 py-1.5 text-xs font-medium text-neutral-200 hover:border-neutral-500 hover:text-white"
-          >
-            {isVoiceMuted ? (
-              <>
-                <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
-                Muted
-              </>
-            ) : (
-              <>
-                <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
-                AI Voice On
-              </>
-            )}
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div
+              aria-label="Remaining interview time"
+              className="inline-flex items-center gap-2 rounded-full border border-neutral-700 bg-black px-3.5 py-1.5 text-sm font-semibold tabular-nums text-white"
+            >
+              <Clock className="h-4 w-4 text-neutral-300" aria-hidden="true" />
+              {formatTimer(remainingSeconds)}
+            </div>
 
-          {latestAiMessage && !isVoiceMuted ? (
             <button
               type="button"
-              onClick={() => speakText(latestAiMessage.text)}
+              onClick={() => {
+                if (!isVoiceMuted) {
+                  stopSpeechOutput();
+                }
+                setIsVoiceMuted((prev) => !prev);
+              }}
               className="inline-flex items-center gap-1.5 rounded-full border border-neutral-700 bg-black px-3 py-1.5 text-xs font-medium text-neutral-200 hover:border-neutral-500 hover:text-white"
             >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              Replay
+              {isVoiceMuted ? (
+                <>
+                  <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
+                  Voice Off
+                </>
+              ) : (
+                <>
+                  <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  AI Voice On
+                </>
+              )}
             </button>
-          ) : null}
+
+            {latestAiMessage && !isVoiceMuted ? (
+              <button
+                type="button"
+                onClick={() => speakText(latestAiMessage.text)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-neutral-700 bg-black px-3 py-1.5 text-xs font-medium text-neutral-200 hover:border-neutral-500 hover:text-white"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                Replay
+              </button>
+            ) : null}
+
+            {!isCompleted ? (
+              <button
+                type="button"
+                onClick={() => setConfirmExitOpen((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-neutral-800 bg-black px-3 py-1.5 text-xs font-medium text-neutral-300 hover:border-red-700 hover:text-red-300"
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                Exit Interview
+              </button>
+            ) : null}
+          </div>
         </div>
+
+        {confirmExitOpen && !isCompleted ? (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-neutral-800 bg-black px-4 py-3">
+            <p className="text-xs text-neutral-300">
+              {candidateReplyCount > 0
+                ? "Finish now to generate your performance report from completed responses, or discard this interview?"
+                : "Discard this interview session and return to Step 1?"}
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              {candidateReplyCount > 0 ? (
+                <button
+                  type="button"
+                  onClick={handleFinishAndEvaluate}
+                  className="rounded-full bg-white px-3.5 py-1.5 text-xs font-medium text-black hover:bg-neutral-200"
+                >
+                  End &amp; View Report
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={handleDiscardAndExit}
+                className="rounded-full border border-red-800 bg-red-950/60 px-3.5 py-1.5 text-xs font-medium text-red-200 hover:bg-red-900/60"
+              >
+                Discard Session
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmExitOpen(false)}
+                className="rounded-full border border-neutral-700 px-3 py-1.5 text-xs font-medium text-neutral-300 hover:text-white"
+              >
+                Continue Interview
+              </button>
+            </div>
+          </div>
+        ) : null}
       </div>
 
       {isCompleted ? (
         <div className="flex flex-col items-center justify-between gap-4 rounded-xl border border-white/40 bg-neutral-950 p-5 text-center sm:flex-row sm:text-left">
           <div className="space-y-1">
             <h2 className="text-base font-semibold text-white">
-              Interview Complete
+              Interview Complete — Ready for Final Evaluation
             </h2>
             <p className="text-sm text-neutral-300">
-              Your interview session has ended. View your detailed scores,
-              feedback, and personalized improvement roadmap.
+              All submitted answers are recorded. Click below to generate your
+              structured performance report and improvement roadmap.
             </p>
           </div>
           <MagneticLiquidButton onClick={onViewReport} variant="primary">
@@ -549,42 +744,68 @@ export function VoiceInterviewStage({
 
       <div className="grid gap-5 lg:grid-cols-12">
         <section
-          aria-label="Conversation transcript"
-          className="space-y-3 rounded-xl border border-neutral-800 bg-neutral-950 p-4 sm:p-5 lg:col-span-7"
+          aria-label="AI interviewer conversation"
+          className="space-y-4 rounded-xl border border-neutral-800 bg-neutral-950 p-4 sm:p-5 lg:col-span-7"
         >
-          <div className="flex items-center justify-between">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
-              Live Interview Transcript
-            </h2>
-            {isAiSpeaking ? (
-              <span className="text-xs font-medium text-white">
-                AI Speaking...
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-800 pb-3">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-neutral-700 bg-black text-xs font-semibold text-white">
+                AI
+              </span>
+              <div>
+                <p className="text-xs font-semibold text-white">
+                  Alex — Technical Interviewer
+                </p>
+                <p className="text-[11px] text-neutral-400">
+                  Question {Math.max(1, session.currentQuestionNumber)}
+                  {isAiSpeaking ? " • Speaking" : ""}
+                </p>
+              </div>
+            </div>
+
+            {nextQuestionNotice ? (
+              <span className="inline-flex items-center gap-1 rounded-full border border-neutral-700 bg-black px-2.5 py-0.5 text-[11px] font-medium text-white">
+                <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                Next question ready
               </span>
             ) : null}
           </div>
 
-          <div className="max-h-[380px] space-y-3 overflow-y-auto pr-1">
+          {latestAiMessage ? (
+            <div className="rounded-xl border border-neutral-700 bg-black p-4">
+              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
+                Current Question #{latestAiMessage.questionNumber ?? 1}
+              </p>
+              <p className="text-sm leading-relaxed text-white sm:text-base">
+                {latestAiMessage.text}
+              </p>
+            </div>
+          ) : null}
+
+          <div className="max-h-[280px] space-y-2.5 overflow-y-auto pr-1">
             {session.messages.map((message) => (
               <div
                 key={message.id}
-                className={`rounded-lg border p-3.5 text-sm leading-relaxed ${
+                className={`rounded-lg border p-3 text-xs leading-relaxed sm:text-sm ${
                   message.speaker === "AI"
-                    ? "border-neutral-800 bg-black text-white"
-                    : "border-neutral-700 bg-neutral-900 text-neutral-100"
+                    ? "border-neutral-800 bg-black/70 text-neutral-200"
+                    : "border-neutral-700 bg-neutral-900 text-white"
                 }`}
               >
-                <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
-                  {message.speaker === "AI" ? "AI Interviewer" : "Your Reply"}
+                <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                  {message.speaker === "AI"
+                    ? `Alex (Q${message.questionNumber ?? ""})`
+                    : candidateName}
                 </p>
                 <p>{message.text}</p>
               </div>
             ))}
 
-            {isAiThinking ? (
+            {isEvaluatingReply ? (
               <div className="rounded-lg border border-neutral-800 bg-black p-3.5">
                 <CircularBars
                   size="sm"
-                  label="AI Interviewer is evaluating your response..."
+                  label="Evaluating your answer and preparing the next question..."
                 />
               </div>
             ) : null}
@@ -592,45 +813,68 @@ export function VoiceInterviewStage({
         </section>
 
         <section
-          aria-label="Voice response controls"
+          aria-label="Candidate response area"
           className="flex flex-col justify-between space-y-4 rounded-xl border border-neutral-800 bg-neutral-950 p-4 sm:p-5 lg:col-span-5"
         >
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
-                Microphone Input
+                Your Response (Text or Voice)
               </h2>
-              <span className="text-xs text-neutral-400">
-                {isListening ? "Listening..." : "Ready"}
-              </span>
+              {isListening ? (
+                <span className="text-xs font-medium text-white">
+                  Mic Listening...
+                </span>
+              ) : null}
             </div>
 
-            <div className="flex items-center justify-between gap-4 rounded-xl border border-neutral-800 bg-black p-4">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="candidate-answer-input"
+                className="text-xs font-medium text-neutral-400"
+              >
+                Answer Box
+              </label>
+              <textarea
+                id="candidate-answer-input"
+                rows={6}
+                disabled={isCompleted || isEvaluatingReply}
+                value={displayedDraft}
+                onChange={(e) => {
+                  setInterimDraft("");
+                  setFinalDraft(e.target.value);
+                }}
+                placeholder="Type your detailed technical explanation here, or use the microphone button below to dictate live..."
+                className="w-full rounded-lg border border-neutral-800 bg-black p-3.5 text-sm leading-relaxed text-white placeholder:text-neutral-500 focus:border-white focus:outline-none disabled:opacity-50"
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-neutral-800 bg-black px-3.5 py-2.5">
               <button
                 type="button"
-                disabled={isCompleted || isAiThinking || !speechSupported}
+                disabled={isCompleted || isEvaluatingReply || !speechSupported}
                 onClick={
                   isListening ? stopMicrophone : () => void startMicrophone()
                 }
                 aria-label={
-                  isListening ? "Stop microphone" : "Start microphone"
+                  isListening ? "Stop microphone" : "Start voice microphone"
                 }
-                className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border transition-colors disabled:opacity-50 ${
+                className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-colors disabled:opacity-50 ${
                   isListening
                     ? "border-white bg-white text-black"
                     : "border-neutral-700 bg-neutral-950 text-white hover:border-white"
                 }`}
               >
                 {isListening ? (
-                  <MicOff className="h-5 w-5" aria-hidden="true" />
+                  <MicOff className="h-4 w-4" aria-hidden="true" />
                 ) : (
-                  <Mic className="h-5 w-5" aria-hidden="true" />
+                  <Mic className="h-4 w-4" aria-hidden="true" />
                 )}
               </button>
 
               <div
                 aria-hidden="true"
-                className="flex h-10 flex-1 items-end justify-center gap-1.5"
+                className="flex h-8 flex-1 items-end justify-center gap-1"
               >
                 {micLevels.map((level, index) => (
                   <span
@@ -642,31 +886,10 @@ export function VoiceInterviewStage({
                   />
                 ))}
               </div>
-            </div>
 
-            <div className="space-y-1.5">
-              <label
-                htmlFor="candidate-voice-draft"
-                className="text-xs font-medium text-neutral-400"
-              >
-                Spoken Transcript (editable before sending)
-              </label>
-              <textarea
-                id="candidate-voice-draft"
-                rows={4}
-                disabled={isCompleted || isAiThinking}
-                value={displayedDraft}
-                onChange={(e) => {
-                  setInterimDraft("");
-                  setFinalDraft(e.target.value);
-                }}
-                placeholder={
-                  speechSupported
-                    ? "Click the microphone above and speak your answer, or type directly..."
-                    : "Type your interview response here..."
-                }
-                className="w-full rounded-lg border border-neutral-800 bg-black p-3 text-sm text-white placeholder:text-neutral-500 focus:border-white focus:outline-none disabled:opacity-50"
-              />
+              <span className="text-[11px] text-neutral-400">
+                {speechSupported ? "Optional Mic" : "Text Mode"}
+              </span>
             </div>
 
             {errorMessage ? (
@@ -687,14 +910,14 @@ export function VoiceInterviewStage({
             {candidateReplyCount > 0 && !isCompleted ? (
               <button
                 type="button"
-                onClick={handleFinishEarly}
+                onClick={handleFinishAndEvaluate}
                 className="text-xs font-medium text-neutral-400 underline underline-offset-4 hover:text-white"
               >
-                End Interview &amp; View Result
+                Finish &amp; View Report
               </button>
             ) : (
               <span className="text-xs text-neutral-500">
-                Submit an answer to continue
+                {candidateReplyCount} answer(s) submitted
               </span>
             )}
 
@@ -703,11 +926,11 @@ export function VoiceInterviewStage({
                 type="button"
                 variant="primary"
                 size="sm"
-                disabled={isAiThinking || !displayedDraft.trim()}
+                disabled={isEvaluatingReply || !displayedDraft.trim()}
                 onClick={() => void submitAnswer()}
               >
                 <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                Send Answer
+                Submit Answer
               </MagneticLiquidButton>
             ) : null}
           </div>

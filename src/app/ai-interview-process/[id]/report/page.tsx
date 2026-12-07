@@ -58,7 +58,6 @@ export default function InterviewPerformanceReportPage() {
       <InterviewStepStepper currentStep={5} candidateName={displayName} />
       <PerformanceReportView
         candidateId={candidate.id}
-        profile={merged.profile}
         config={session.config}
       />
     </div>

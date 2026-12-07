@@ -37,8 +37,8 @@ export default function LiveVoiceInterviewPage() {
             Configure Interview Settings First
           </h1>
           <p className="mt-2 text-sm text-neutral-400">
-            Select your target role, difficulty, and duration in Step 3 before
-            starting the voice interview.
+            Select your target role, focus technologies, difficulty, and
+            duration in Step 3 before starting the interview.
           </p>
           <div className="mt-4">
             <MagneticLiquidButton
@@ -64,6 +64,7 @@ export default function LiveVoiceInterviewPage() {
         onViewReport={() =>
           router.push(`/ai-interview-process/${candidate.id}/report`)
         }
+        onExitDiscard={() => router.push("/ai-interview-process")}
       />
     </div>
   );

@@ -2,125 +2,190 @@ import { describe, expect, test } from "bun:test";
 import {
   InterviewConfigSchema,
   InterviewReportRequestSchema,
+  InterviewStartRequestSchema,
   InterviewTurnRequestSchema,
   parseGeminiInterviewReportResponse,
-  parseGeminiInterviewTurnResponse,
+  parseGeminiOpeningResponse,
+  parseGeminiTurnAdvanceResponse,
 } from "@/lib/validation/interview-schema";
 import { EMPTY_EXTRACTED_DATA } from "@/lib/candidate/merge-profile";
 
 describe("Interview schemas & AI output validation", () => {
-  test("validates interview config role, difficulty, and duration", () => {
+  test("validates interview config role, selectedTechnologies, difficulty, and duration", () => {
     const valid = InterviewConfigSchema.safeParse({
-      role: "Full-Stack Engineer",
-      difficulty: "INTERMEDIATE",
+      role: "Full-Stack Developer",
+      selectedTechnologies: ["TypeScript", "React", "Node.js"],
+      difficulty: "ADVANCED",
       durationMinutes: 15,
     });
     expect(valid.success).toBe(true);
 
+    const emptyTech = InterviewConfigSchema.safeParse({
+      role: "Backend Engineer",
+      selectedTechnologies: [],
+      difficulty: "INTERMEDIATE",
+      durationMinutes: 30,
+    });
+    expect(emptyTech.success).toBe(false);
+
     const invalidDuration = InterviewConfigSchema.safeParse({
       role: "Backend Engineer",
-      difficulty: "SENIOR",
-      durationMinutes: 45,
+      selectedTechnologies: ["Java"],
+      difficulty: "BEGINNER",
+      durationMinutes: 10,
     });
     expect(invalidDuration.success).toBe(false);
   });
 
-  test("validates turn request and Gemini turn output", () => {
-    const reqCheck = InterviewTurnRequestSchema.safeParse({
+  test("validates start/turn requests and Gemini opening + follow-up responses", () => {
+    const startReq = InterviewStartRequestSchema.safeParse({
       candidateProfile: EMPTY_EXTRACTED_DATA,
       config: {
-        role: "Frontend Engineer",
+        role: "Frontend Developer",
+        selectedTechnologies: ["React", "TypeScript"],
         difficulty: "BEGINNER",
         durationMinutes: 5,
       },
-      messages: [],
-      remainingSeconds: 300,
     });
-    expect(reqCheck.success).toBe(true);
+    expect(startReq.success).toBe(true);
 
-    const parsedTurn = parseGeminiInterviewTurnResponse(
+    const openingParsed = parseGeminiOpeningResponse(
       JSON.stringify({
         reply:
-          "Welcome! Tell me about the React architecture in your latest project.",
-        topic: "React Architecture",
+          "Hello! Welcome to your Frontend Developer interview covering React and TypeScript. Tell me about a React project you built recently.",
+        topic: "Introduction & React Background",
         questionNumber: 1,
-        shouldConclude: false,
       })
     );
-    expect(parsedTurn.ok).toBe(true);
-    if (parsedTurn.ok) {
-      expect(parsedTurn.data.questionNumber).toBe(1);
-    }
+    expect(openingParsed.ok).toBe(true);
 
-    const malformed = parseGeminiInterviewTurnResponse("not json");
-    expect(malformed.ok).toBe(false);
+    const turnReq = InterviewTurnRequestSchema.safeParse({
+      interviewToken: "header.signature_payload",
+      submissionId: "sub-1234",
+      latestAnswer: "I built a stateless resume analyzer in Next.js.",
+      messages: [
+        { speaker: "AI", text: "Tell me about your project." },
+        {
+          speaker: "CANDIDATE",
+          text: "I built a stateless resume analyzer in Next.js.",
+        },
+      ],
+    });
+    expect(turnReq.success).toBe(true);
+
+    const turnAdvanceParsed = parseGeminiTurnAdvanceResponse(
+      JSON.stringify({
+        reply:
+          "Interesting architecture. How did you keep API keys protected in your Next.js Route Handlers?",
+        topic: "Next.js Security",
+        questionNumber: 2,
+        shouldConclude: false,
+        internalEvaluation: {
+          questionNumber: 1,
+          topic: "Introduction & React Background",
+          technicalAccuracy: "STRONG",
+          completeness: "COMPLETE",
+          clarity: "CLEAR",
+          notes: "Candidate described stateless architecture accurately.",
+        },
+      })
+    );
+    expect(turnAdvanceParsed.ok).toBe(true);
   });
 
-  test("rejects report request with empty message transcript and rounds valid scores", () => {
-    const emptyTranscript = InterviewReportRequestSchema.safeParse({
-      candidateProfile: EMPTY_EXTRACTED_DATA,
-      config: {
-        role: "Backend Engineer",
-        difficulty: "SENIOR",
-        durationMinutes: 10,
-      },
+  test("validates expanded 6-dimension Step 5 report payload", () => {
+    const invalidReportReq = InterviewReportRequestSchema.safeParse({
+      interviewToken: "short",
       messages: [],
-      elapsedSeconds: 120,
     });
-    expect(emptyTranscript.success).toBe(false);
+    expect(invalidReportReq.success).toBe(false);
 
-    const reportParsed = parseGeminiInterviewReportResponse(
+    const parsedReport = parseGeminiInterviewReportResponse(
       JSON.stringify({
-        overallScore: 84.6,
-        readinessVerdict: "Strong Fit",
+        overallScore: 86.4,
+        readinessVerdict: "Strong Technical Fit",
         executiveSummary:
-          "Candidate demonstrated solid system fundamentals and clear communication.",
+          "Demonstrated solid understanding of full-stack TypeScript workflows and project architecture.",
         categoryScores: [
           {
-            category: "Technical Depth",
-            score: 85.4,
-            summary: "Strong grasp of API design and caching.",
+            category: "Technical Knowledge",
+            score: 88,
+            summary: "Strong command of React and API boundaries.",
           },
           {
-            category: "Problem Solving",
-            score: 82.1,
-            summary: "Reasoned systematically through edge cases.",
+            category: "Conceptual Understanding",
+            score: 85,
+            summary: "Understands stateless execution clearly.",
           },
           {
-            category: "Communication Clarity",
-            score: 87.2,
-            summary: "Clear, concise explanations throughout.",
+            category: "Practical Application",
+            score: 87,
+            summary: "Applied schema validation thoughtfully.",
+          },
+          {
+            category: "Problem-Solving Ability",
+            score: 84,
+            summary: "Reasoned cleanly through security limits.",
+          },
+          {
+            category: "Project Knowledge",
+            score: 90,
+            summary: "Deep familiarity with project decisions.",
+          },
+          {
+            category: "Communication & Answer Clarity",
+            score: 84,
+            summary: "Clear, concise, and structured replies.",
           },
         ],
-        strengths: ["Clear REST API trade-off analysis"],
-        areasToImprove: ["Quantify latency impact further"],
+        strongAreas: ["API security & stateless design"],
+        weakAreas: ["Quantifying throughput metrics"],
+        topicsRequiringImprovement: ["Latency benchmarking"],
+        learningResources: [
+          "Web Vitals & Next.js server performance profiling",
+        ],
+        suggestedNextDifficulty: "ADVANCED",
         questionFeedback: [
           {
-            question: "How did you scale your API?",
-            assessment: "Explained stateless caching well.",
-            improvementTip: "Mention concrete p95 latency numbers.",
+            question: "How did you protect server credentials?",
+            candidateAnswer: "Kept GEMINI_API_KEY strictly in Route Handlers.",
+            technicalEvaluation: "Accurate server-boundary isolation.",
+            whatDidWell: "Explained server-only separation clearly.",
+            whatWasMissingOrIncorrect:
+              "Could also mention response cache-control headers.",
+            suggestedImprovedAnswer:
+              "Combine server-only env reads with Cache-Control: no-store and input validation.",
           },
         ],
         improvementRoadmap: [
           {
             phase: "Week 1",
-            focus: "Metrics Storytelling",
-            action: "Prepare benchmark numbers for top two projects.",
+            focus: "Cache & Edge Limits",
+            action: "Document serverless payload caps and no-store policies.",
           },
           {
             phase: "Week 2",
-            focus: "System Bottlenecks",
-            action: "Drill database indexing and queue backpressure trade-offs.",
+            focus: "System Scale",
+            action: "Practice distributed rate limiting trade-offs.",
           },
         ],
       }),
-      "gemini-3.5-flash-lite"
+      {
+        model: "gemini-3.5-flash-lite",
+        difficulty: "INTERMEDIATE",
+        durationMinutes: 15,
+        elapsedSeconds: 420,
+      }
     );
 
-    expect(reportParsed.ok).toBe(true);
-    if (reportParsed.ok) {
-      expect(reportParsed.report.overallScore).toBe(85);
-      expect(reportParsed.report.model).toBe("gemini-3.5-flash-lite");
+    expect(parsedReport.ok).toBe(true);
+    if (parsedReport.ok) {
+      expect(parsedReport.report.overallScore).toBe(86);
+      expect(parsedReport.report.categoryScores).toHaveLength(6);
+      expect(parsedReport.report.questionFeedback[0]?.suggestedImprovedAnswer).toContain(
+        "no-store"
+      );
+      expect(parsedReport.report.suggestedNextDifficulty).toBe("ADVANCED");
     }
   });
 });

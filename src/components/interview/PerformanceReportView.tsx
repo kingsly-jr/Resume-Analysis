@@ -1,91 +1,99 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertCircle, CheckCircle2, Printer, RotateCw } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  AlertCircle,
+  BookOpen,
+  CheckCircle2,
+  Printer,
+  RotateCw,
+} from "lucide-react";
 import { CircularBars } from "@/components/ui/CircularBars";
 import { MagneticLiquidButton } from "@/components/ui/MagneticLiquidButton";
 import { useInterviewSession } from "@/context/InterviewSessionContext";
 import { requestInterviewReport } from "@/services/client/interview-client";
-import type { ExtractedCandidateData } from "@/types/candidate";
 import type { InterviewConfig } from "@/types/interview";
 
 interface PerformanceReportViewProps {
   candidateId: string;
-  profile: ExtractedCandidateData;
   config: InterviewConfig;
 }
 
 export function PerformanceReportView({
   candidateId,
-  profile,
   config,
 }: PerformanceReportViewProps) {
   const { getInterviewSession, saveInterviewReport } = useInterviewSession();
   const session = getInterviewSession(candidateId);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const fetchedRef = useRef(false);
+  const [retryNonce, setRetryNonce] = useState(0);
 
-  const loadReport = useCallback(async () => {
-    if (session.messages.length === 0) {
-      return;
-    }
-
-    setIsLoading(true);
-    setErrorMessage(null);
-
-    const response = await requestInterviewReport({
-      candidateProfile: profile,
-      config,
-      messages: session.messages.map((m) => ({
-        speaker: m.speaker,
-        text: m.text,
-      })),
-      elapsedSeconds: session.elapsedSeconds,
-    });
-
-    setIsLoading(false);
-
-    if (!response.ok) {
-      setErrorMessage(response.error.message);
-      fetchedRef.current = false;
-      return;
-    }
-
-    saveInterviewReport(candidateId, response.report);
-  }, [
-    candidateId,
-    config,
-    profile,
-    saveInterviewReport,
-    session.elapsedSeconds,
-    session.messages,
-  ]);
+  const hasAnsweredTurn = session.messages.some(
+    (m) => m.speaker === "CANDIDATE"
+  );
 
   useEffect(() => {
-    if (
-      session.report ||
-      session.messages.length === 0 ||
-      fetchedRef.current
-    ) {
+    if (session.report || !session.interviewToken || !hasAnsweredTurn) {
       return;
     }
 
-    fetchedRef.current = true;
-    const frame = window.requestAnimationFrame(() => {
-      void loadReport();
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [loadReport, session.messages.length, session.report]);
+    let active = true;
+    const token = session.interviewToken;
+    const transcript = session.messages.map((m) => ({
+      speaker: m.speaker,
+      text: m.text,
+    }));
 
-  if (session.messages.length === 0 && !session.report) {
+    const fetchReport = async () => {
+      setIsLoading(true);
+      setErrorMessage(null);
+
+      const response = await requestInterviewReport({
+        interviewToken: token,
+        messages: transcript,
+      });
+
+      if (!active) {
+        return;
+      }
+
+      setIsLoading(false);
+
+      if (!response.ok) {
+        setErrorMessage(response.error.message);
+        return;
+      }
+
+      saveInterviewReport(candidateId, response.report);
+    };
+
+    const frame = window.requestAnimationFrame(() => {
+      void fetchReport();
+    });
+
+    return () => {
+      active = false;
+      window.cancelAnimationFrame(frame);
+    };
+  }, [
+    candidateId,
+    hasAnsweredTurn,
+    retryNonce,
+    saveInterviewReport,
+    session.interviewToken,
+    session.messages,
+    session.report,
+  ]);
+
+  if ((!session.interviewToken || !hasAnsweredTurn) && !session.report) {
     return (
       <section className="rounded-xl border border-neutral-800 bg-neutral-950 p-6 text-center">
         <h1 className="text-lg font-semibold text-white">
-          No Completed Interview Found
+          No Completed Answers Found
         </h1>
         <p className="mt-2 text-sm text-neutral-400">
-          Complete at least one voice interview turn before viewing your
+          Submit at least one interview answer in Step 4 before generating your
           performance report.
         </p>
         <div className="mt-4">
@@ -93,7 +101,7 @@ export function PerformanceReportView({
             href={`/ai-interview-process/${candidateId}/interview`}
             variant="primary"
           >
-            Go to AI Interview
+            Go to Step 4: AI Interview
           </MagneticLiquidButton>
         </div>
       </section>
@@ -105,7 +113,7 @@ export function PerformanceReportView({
       <div className="flex min-h-[260px] items-center justify-center rounded-xl border border-neutral-800 bg-neutral-950 p-8">
         <CircularBars
           size="md"
-          label="Evaluating your responses and building your performance report..."
+          label="Evaluating your technical responses and generating your detailed report..."
         />
       </div>
     );
@@ -122,10 +130,7 @@ export function PerformanceReportView({
           type="button"
           variant="primary"
           size="sm"
-          onClick={() => {
-            fetchedRef.current = true;
-            void loadReport();
-          }}
+          onClick={() => setRetryNonce((prev) => prev + 1)}
         >
           <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
           Retry Report Generation
@@ -144,7 +149,9 @@ export function PerformanceReportView({
       <section className="flex flex-col justify-between gap-6 rounded-xl border border-neutral-800 bg-neutral-950 p-5 sm:flex-row sm:items-center sm:p-7">
         <div className="space-y-2">
           <p className="text-xs font-medium uppercase tracking-wider text-neutral-400">
-            Step 5: Performance Report • {config.role} ({config.difficulty})
+            Step 5: Performance Report • {config.role} • {report.difficulty} •{" "}
+            {report.durationMinutes} min ({Math.ceil(report.elapsedSeconds / 60)}{" "}
+            min elapsed)
           </p>
           <h1 className="text-2xl font-semibold text-white sm:text-3xl">
             {report.readinessVerdict}
@@ -165,7 +172,10 @@ export function PerformanceReportView({
         </div>
       </section>
 
-      <section aria-label="Category scores" className="grid gap-4 md:grid-cols-2">
+      <section
+        aria-label="Technical evaluation scores"
+        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+      >
         {report.categoryScores.map((item) => (
           <div
             key={item.category}
@@ -194,9 +204,11 @@ export function PerformanceReportView({
 
       <section className="grid gap-4 md:grid-cols-2">
         <div className="rounded-xl border border-neutral-800 bg-neutral-950 p-5">
-          <h2 className="text-sm font-semibold text-white">Key Strengths</h2>
+          <h2 className="text-sm font-semibold text-white">
+            Strong Technical Areas
+          </h2>
           <ul className="mt-3 space-y-2 text-sm text-neutral-300">
-            {report.strengths.map((strength, idx) => (
+            {report.strongAreas.map((strength, idx) => (
               <li key={idx} className="flex items-start gap-2">
                 <CheckCircle2
                   className="mt-0.5 h-4 w-4 shrink-0 text-white"
@@ -209,47 +221,100 @@ export function PerformanceReportView({
         </div>
 
         <div className="rounded-xl border border-neutral-800 bg-neutral-950 p-5">
-          <h2 className="text-sm font-semibold text-white">Areas to Improve</h2>
+          <h2 className="text-sm font-semibold text-white">
+            Weak Areas &amp; Topics Requiring Improvement
+          </h2>
           <ul className="mt-3 space-y-2 text-sm text-neutral-300">
-            {report.areasToImprove.map((area, idx) => (
+            {[...report.weakAreas, ...report.topicsRequiringImprovement].map(
+              (area, idx) => (
+                <li key={idx} className="flex items-start gap-2">
+                  <span
+                    aria-hidden="true"
+                    className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-neutral-400"
+                  />
+                  <span>{area}</span>
+                </li>
+              )
+            )}
+          </ul>
+        </div>
+      </section>
+
+      <section className="space-y-3 rounded-xl border border-neutral-800 bg-neutral-950 p-5 sm:p-6">
+        <h2 className="text-base font-semibold text-white">
+          Question-by-Question Feedback
+        </h2>
+        <div className="space-y-4">
+          {report.questionFeedback.map((entry, idx) => (
+            <article
+              key={idx}
+              className="space-y-2.5 rounded-lg border border-neutral-800 bg-black p-4"
+            >
+              <p className="text-sm font-semibold text-white">
+                Q{idx + 1}: {entry.question}
+              </p>
+              <p className="rounded border border-neutral-800/80 bg-neutral-950 px-3 py-2 text-xs text-neutral-300">
+                <strong className="text-neutral-200">Your Answer:</strong>{" "}
+                {entry.candidateAnswer}
+              </p>
+              <p className="text-xs leading-relaxed text-neutral-300">
+                <strong className="text-white">Technical Evaluation:</strong>{" "}
+                {entry.technicalEvaluation}
+              </p>
+              <div className="grid gap-2 text-xs sm:grid-cols-2">
+                <p className="text-neutral-300">
+                  <strong className="text-white">What went well:</strong>{" "}
+                  {entry.whatDidWell}
+                </p>
+                <p className="text-neutral-300">
+                  <strong className="text-white">
+                    Missing / Incorrect:
+                  </strong>{" "}
+                  {entry.whatWasMissingOrIncorrect}
+                </p>
+              </div>
+              <p className="text-xs leading-relaxed text-neutral-300">
+                <strong className="text-white">
+                  Suggested Improved Answer:
+                </strong>{" "}
+                {entry.suggestedImprovedAnswer}
+              </p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="grid gap-4 md:grid-cols-3">
+        <div className="space-y-2 rounded-xl border border-neutral-800 bg-neutral-950 p-5 md:col-span-2">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
+            <BookOpen className="h-4 w-4 text-neutral-400" aria-hidden="true" />
+            Recommended Learning Concepts &amp; Resources
+          </h2>
+          <ul className="space-y-1.5 text-sm text-neutral-300">
+            {report.learningResources.map((resource, idx) => (
               <li key={idx} className="flex items-start gap-2">
                 <span
                   aria-hidden="true"
                   className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-neutral-400"
                 />
-                <span>{area}</span>
+                <span>{resource}</span>
               </li>
             ))}
           </ul>
         </div>
-      </section>
 
-      {report.questionFeedback.length > 0 ? (
-        <section className="space-y-3 rounded-xl border border-neutral-800 bg-neutral-950 p-5 sm:p-6">
-          <h2 className="text-base font-semibold text-white">
-            Question-by-Question Feedback
-          </h2>
-          <div className="space-y-3">
-            {report.questionFeedback.map((entry, idx) => (
-              <article
-                key={idx}
-                className="space-y-1.5 rounded-lg border border-neutral-800 bg-black p-4"
-              >
-                <p className="text-sm font-medium text-white">
-                  Q{idx + 1}: {entry.question}
-                </p>
-                <p className="text-xs leading-relaxed text-neutral-300">
-                  {entry.assessment}
-                </p>
-                <p className="text-xs text-neutral-400">
-                  <strong className="text-neutral-200">Tip:</strong>{" "}
-                  {entry.improvementTip}
-                </p>
-              </article>
-            ))}
-          </div>
-        </section>
-      ) : null}
+        <div className="flex flex-col justify-center rounded-xl border border-neutral-800 bg-neutral-950 p-5">
+          <span className="text-xs uppercase tracking-wider text-neutral-400">
+            Suggested Next Difficulty
+          </span>
+          <span className="mt-1 text-xl font-semibold text-white">
+            {report.suggestedNextDifficulty}
+          </span>
+          <p className="mt-1 text-xs text-neutral-400">
+            Based on your responses and accuracy across questions.
+          </p>
+        </div>
+      </section>
 
       <section className="space-y-3 rounded-xl border border-neutral-800 bg-neutral-950 p-5 sm:p-6">
         <h2 className="text-base font-semibold text-white">
