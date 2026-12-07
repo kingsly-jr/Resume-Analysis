@@ -8,7 +8,7 @@ Related documents: [AGENTS.md](../AGENTS.md) | [PROJECT_OVERVIEW.md](./PROJECT_O
 
 This project is a **stateless, database-free Next.js App Router full-stack application** written in TypeScript:
 - **Client Layer (Browser):** React Client Components, browser File API, client PDF validation, and **React in-memory state (`useState`)** via `CandidateSessionContext`.
-- **Server-Side API Boundary:** Stateless Next.js Route Handler (`src/app/api/resumes/analyze/route.ts`) and server-only Gemini service (`src/services/server/`).
+- **Server-Side API Boundary:** Stateless Next.js Route Handlers (`src/app/api/resumes/analyze/route.ts`, `src/app/api/interview/turn/route.ts`, `src/app/api/interview/report/route.ts`) and server-only Gemini services (`src/services/server/`).
 
 > **Explicit Architectural Boundary:** The Next.js Route Handler is a **secure stateless API boundary** for communicating with Google Gemini and protecting `GEMINI_API_KEY`. It is **not** a separate backend application, and the application uses **zero databases, zero IndexedDB, zero `localStorage`/`sessionStorage`, and zero persistent storage**.
 
@@ -17,18 +17,18 @@ This project is a **stateless, database-free Next.js App Router full-stack appli
 ## 2. Server vs. Client Component Responsibilities
 
 - **Server Components (`src/app/layout.tsx`, `src/app/page.tsx`, `src/app/resume-coach/page.tsx`, `src/app/ai-interview-process/page.tsx`, `src/app/about/page.tsx`, `src/app/privacy-policy/page.tsx`, `src/app/terms/page.tsx`, `src/app/contact/page.tsx`):** Render SEO/Open Graph/Twitter metadata (`public/og-image.jpg`), sticky single-row header (`BrandLogo` + `Zenyne TalentLens` + responsive `HeaderSlideTabs`), landing overview (`HomeLandingView` on `/`), dedicated interactive pages (`/resume-coach` and `/ai-interview-process`), company/legal pages (`/about`, `/privacy-policy`, `/terms`, `/contact`), workspace container, and multi-column footer (`SiteFooter`) without shipping server secrets.
-- **Client Components (`src/context/`, `src/hooks/`, `src/components/**`, `src/app/candidates/[id]/page.tsx`):** Manage sticky `HeaderSlideTabs` mobile hamburger (`< 768px`), inline tablet/desktop (`>= 768px`) scrollspy + smooth anchor pill navigation (`src/components/navigation/HeaderSlideTabs.tsx`), magnetic-pull + liquid-fill buttons (`src/components/ui/MagneticLiquidButton.tsx`), temporary `useState` session records, dedicated `SessionWorkspace` (`ResumeDropzone` + `CandidateDashboard` on `/resume-coach` and `/ai-interview-process`), shared `useCandidateAnalysis` transitions, `+` (`"Add more"`) action, `CircularBars` loading progress (`src/components/ui/CircularBars.tsx`), 9-section profile viewing, manual editing, and temporary `URL.createObjectURL` PDF previews.
-- **Server-Only Modules (`src/services/server/**`, `src/app/api/resumes/analyze/route.ts`):** Marked with `import 'server-only'` so Next.js fails the build immediately if a Client Component ever attempts to import them. Pure request validation/dispatch (`src/lib/server/analyze-handler.ts`) is injected into the Route Handler for clean testability.
+- **Client Components (`src/context/`, `src/hooks/`, `src/components/**`, `src/app/candidates/[id]/page.tsx`, `src/app/ai-interview-process/[id]/*/page.tsx`):** Manage sticky `HeaderSlideTabs` mobile hamburger (`< 768px`), inline tablet/desktop (`>= 768px`) scrollspy + smooth anchor pill navigation (`src/components/navigation/HeaderSlideTabs.tsx`), magnetic-pull + liquid-fill buttons (`src/components/ui/MagneticLiquidButton.tsx`), temporary `useState` session records (`CandidateSessionContext` + `InterviewSessionContext`), dedicated `SessionWorkspace` (`ResumeDropzone` + `CandidateDashboard`), 5-step interview UI (`InterviewStepStepper`, `InterviewConfigForm`, `VoiceInterviewStage`, `PerformanceReportView`), shared `useCandidateAnalysis` transitions, `+` (`"Add more"`) action, `CircularBars` loading progress (`src/components/ui/CircularBars.tsx`), 9-section profile viewing, manual editing, and temporary `URL.createObjectURL` PDF previews.
+- **Server-Only Modules (`src/services/server/**`, `src/app/api/resumes/analyze/route.ts`, `src/app/api/interview/turn/route.ts`, `src/app/api/interview/report/route.ts`):** Marked with `import 'server-only'` so Next.js fails the build immediately if a Client Component ever attempts to import them. Pure request validation/dispatch (`src/lib/server/analyze-handler.ts`, `src/lib/server/interview-handler.ts`) is injected into Route Handlers for clean testability.
 
 ---
 
 ## 3. In-Memory Session Architecture (`src/context/` & `src/lib/candidate/`)
 
-`CandidateSessionProvider` wraps the App Router tree in `src/app/layout.tsx` using `useState<CandidateSessionRecord[]>([])`:
-- Holds temporary `CandidateSessionRecord` objects including the browser `File` reference (`resumeFile: File`).
-- Preserves client-side navigation state across `/` and `/candidates/[id]` without writing anything to disk, IndexedDB, `localStorage`, `sessionStorage`, or cookies.
-- Automatically resets to empty `[]` on browser refresh or tab close.
-- Revokes any temporary `URL.createObjectURL(file)` handles immediately when previews close, candidates are removed, or the session unmounts.
+`CandidateSessionProvider` and `InterviewSessionProvider` wrap the App Router tree in `src/app/layout.tsx` using pure React `useState`:
+- Holds temporary `CandidateSessionRecord` objects (including `resumeFile: File`) alongside per-candidate `CandidateInterviewSession` objects (role/difficulty/duration config, voice transcript messages, timer state, and performance report).
+- Preserves client-side navigation state across `/`, `/resume-coach`, `/ai-interview-process/*`, and `/candidates/[id]` without writing anything to disk, IndexedDB, `localStorage`, `sessionStorage`, or cookies.
+- Automatically resets to empty on browser refresh or tab close.
+- Revokes any temporary `URL.createObjectURL(file)` handles and releases microphone streams / `AudioContext` handles immediately when closed or unmounted.
 
 ---
 

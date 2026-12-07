@@ -5,6 +5,7 @@ import { HeaderSlideTabs } from "@/components/navigation/HeaderSlideTabs";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { CandidateSessionProvider } from "@/context/CandidateSessionContext";
+import { InterviewSessionProvider } from "@/context/InterviewSessionContext";
 import "./globals.css";
 
 const SITE_TITLE = "Zenyne TalentLens — AI Resume Analysis Platform";
@@ -66,7 +67,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en">
       <body className="min-h-screen bg-black text-white">
         <CandidateSessionProvider>
-          <div className="flex min-h-screen flex-col overflow-x-clip">
+          <InterviewSessionProvider>
+            <div className="flex min-h-screen flex-col overflow-x-clip">
             <header className="sticky top-0 z-40 border-b border-neutral-800 bg-black/90 backdrop-blur-md">
               <div className="relative flex w-full items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
                 <Link
@@ -85,7 +87,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             </main>
 
             <SiteFooter />
-          </div>
+            </div>
+          </InterviewSessionProvider>
         </CandidateSessionProvider>
       </body>
     </html>

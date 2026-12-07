@@ -21,7 +21,7 @@ export default function AiInterviewProcessPage() {
         </p>
       </section>
 
-      <SessionWorkspace />
+      <SessionWorkspace mode="interview" />
 
       <div className="border-t border-neutral-900 pt-8">
         <AiInterviewProcessSection />

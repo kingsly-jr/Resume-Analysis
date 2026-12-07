@@ -20,6 +20,7 @@ import type { AnalysisStatus, CandidateSessionRecord } from "@/types/candidate";
 interface CandidateDashboardProps {
   candidates: CandidateSessionRecord[];
   isUploaderOpen: boolean;
+  mode?: "recruiter" | "interview";
   onAddMore: () => void;
   onAnalyze: (candidateId: string, file: File) => void;
   onRemove: (candidateId: string) => void;
@@ -29,6 +30,7 @@ interface CandidateDashboardProps {
 export function CandidateDashboard({
   candidates,
   isUploaderOpen,
+  mode = "recruiter",
   onAddMore,
   onAnalyze,
   onRemove,
@@ -301,10 +303,16 @@ export function CandidateDashboard({
 
                   <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                     <Link
-                      href={`/candidates/${candidate.id}`}
+                      href={
+                        mode === "interview"
+                          ? `/ai-interview-process/${candidate.id}/analysis`
+                          : `/candidates/${candidate.id}`
+                      }
                       className="rounded border border-neutral-700 bg-neutral-900 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-neutral-800 sm:py-1"
                     >
-                      View Profile
+                      {mode === "interview"
+                        ? "Continue Interview Flow"
+                        : "View Profile"}
                     </Link>
 
                     {candidate.analysisStatus === "PENDING" ? (

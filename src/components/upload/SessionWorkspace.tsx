@@ -1,15 +1,23 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { useCandidateSession } from "@/context/CandidateSessionContext";
+import { useInterviewSession } from "@/context/InterviewSessionContext";
 import { useCandidateAnalysis } from "@/hooks/useCandidateAnalysis";
 import type { PdfFileValidationSuccess } from "@/lib/validation/pdf";
 import { ResumeDropzone } from "@/components/upload/ResumeDropzone";
 import { CandidateDashboard } from "@/components/dashboard/CandidateDashboard";
 
-export function SessionWorkspace() {
+interface SessionWorkspaceProps {
+  mode?: "recruiter" | "interview";
+}
+
+export function SessionWorkspace({ mode = "recruiter" }: SessionWorkspaceProps) {
+  const router = useRouter();
   const { candidates, addCandidate, removeCandidate, clearSession } =
     useCandidateSession();
+  const { resetInterviewSession } = useInterviewSession();
   const { runAnalysis } = useCandidateAnalysis();
   const [isUploaderOpen, setIsUploaderOpen] = useState(false);
 
@@ -17,6 +25,7 @@ export function SessionWorkspace() {
     (items: PdfFileValidationSuccess[], startAnalysis: boolean) => {
       const duplicates: string[] = [];
       let addedCount = 0;
+      let firstAddedId: string | null = null;
 
       for (const validated of items) {
         const result = addCandidate({
@@ -33,6 +42,10 @@ export function SessionWorkspace() {
         }
 
         addedCount += 1;
+        if (!firstAddedId) {
+          firstAddedId = result.candidate.id;
+        }
+
         if (startAnalysis) {
           void runAnalysis(result.candidate.id, result.candidate.resumeFile);
         }
@@ -40,6 +53,9 @@ export function SessionWorkspace() {
 
       if (addedCount > 0) {
         setIsUploaderOpen(false);
+        if (mode === "interview" && startAnalysis && firstAddedId) {
+          router.push(`/ai-interview-process/${firstAddedId}/analysis`);
+        }
       }
 
       if (duplicates.length > 0 && addedCount === 0) {
@@ -51,7 +67,7 @@ export function SessionWorkspace() {
 
       return { ok: true };
     },
-    [addCandidate, runAnalysis]
+    [addCandidate, mode, router, runAnalysis]
   );
 
   const handleAnalyzeCandidates = useCallback(
@@ -67,8 +83,19 @@ export function SessionWorkspace() {
   const handleAnalyzeExisting = useCallback(
     (candidateId: string, file: File) => {
       void runAnalysis(candidateId, file);
+      if (mode === "interview") {
+        router.push(`/ai-interview-process/${candidateId}/analysis`);
+      }
     },
-    [runAnalysis]
+    [mode, router, runAnalysis]
+  );
+
+  const handleRemoveCandidate = useCallback(
+    (candidateId: string) => {
+      removeCandidate(candidateId);
+      resetInterviewSession(candidateId);
+    },
+    [removeCandidate, resetInterviewSession]
   );
 
   const handleClearSession = useCallback(() => {
@@ -95,9 +122,10 @@ export function SessionWorkspace() {
         <CandidateDashboard
           candidates={candidates}
           isUploaderOpen={showDropzone}
+          mode={mode}
           onAddMore={() => setIsUploaderOpen(true)}
           onAnalyze={handleAnalyzeExisting}
-          onRemove={removeCandidate}
+          onRemove={handleRemoveCandidate}
           onClearSession={handleClearSession}
         />
       ) : null}
