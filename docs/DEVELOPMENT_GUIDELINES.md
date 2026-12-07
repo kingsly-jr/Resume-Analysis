@@ -19,7 +19,7 @@ Related documents: [AGENTS.md](../AGENTS.md) | [ARCHITECTURE.md](./ARCHITECTURE.
   - `src/types/` — Shared domain & API DTO interfaces.
   - `src/lib/config/` — Centralized AI model, timeout, and upload size constants.
   - `src/lib/validation/` — Pure PDF and Zod schema validation shared by client & server.
-  - `src/lib/candidate/` — Pure in-memory session state transitions and AI/recruiter profile merging (`session-helpers.ts`, `merge-profile.ts`).
+  - `src/lib/candidate/` — Pure in-memory session state transitions, AI/recruiter profile merging, and deterministic experience normalization (`session-helpers.ts`, `merge-profile.ts`, `experience-normalizer.ts`).
   - `src/lib/server/` — Pure Route Handler request validation/orchestration (`analyze-handler.ts`).
   - `src/context/` — React `useState` session provider (`CandidateSessionContext`).
   - `src/hooks/` — Shared client orchestration hooks (`useCandidateAnalysis.ts`).

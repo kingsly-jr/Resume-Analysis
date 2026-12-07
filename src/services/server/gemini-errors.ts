@@ -147,12 +147,40 @@ export function shouldFallbackToNextModel(error: unknown): boolean {
 
   return (
     maybeStatus === 503 ||
+    maybeStatus === 500 ||
     maybeStatus === 429 ||
     maybeStatus === 404 ||
     rawMessage.includes("503") ||
     rawMessage.includes("unavailable") ||
     rawMessage.includes("high demand") ||
     rawMessage.includes("rate limit") ||
-    rawMessage.includes("not found")
+    rawMessage.includes("not found") ||
+    rawMessage.includes("fetch failed") ||
+    rawMessage.includes("network")
   );
+}
+
+const MIN_FALLBACK_BUDGET_MS = 2_000;
+
+export function computeBoundedAttemptTimeoutMs(
+  attemptTimeoutMs: number,
+  deadlineMs: number
+): number | null {
+  const remainingMs = deadlineMs - Date.now();
+  if (remainingMs < Math.min(MIN_FALLBACK_BUDGET_MS, attemptTimeoutMs)) {
+    return null;
+  }
+  return Math.max(250, Math.min(attemptTimeoutMs, remainingMs));
+}
+
+export async function waitBrieflyBeforeFallback(
+  deadlineMs: number,
+  maxDelayMs = 300
+): Promise<void> {
+  const remainingMs = deadlineMs - Date.now();
+  if (remainingMs <= MIN_FALLBACK_BUDGET_MS + maxDelayMs) {
+    return;
+  }
+  const delayMs = Math.min(maxDelayMs, Math.floor(150 + Math.random() * 150));
+  await new Promise((resolve) => setTimeout(resolve, delayMs));
 }

@@ -4,15 +4,21 @@ import {
   Type,
   type Schema,
 } from "@google/genai";
-import { GEMINI_ATTEMPT_TIMEOUT_MS } from "@/lib/config/ai";
+import {
+  GEMINI_ANALYSIS_ATTEMPT_TIMEOUT_MS,
+  GEMINI_ANALYSIS_TOTAL_BUDGET_MS,
+} from "@/lib/config/ai";
+import { normalizeExtractedCandidateExperience } from "@/lib/candidate/experience-normalizer";
 import { parseGeminiResumeResponse } from "@/lib/validation/candidate-schema";
 import {
   createGeminiClient,
   getCandidateGeminiModels,
 } from "@/services/server/gemini-client";
 import {
+  computeBoundedAttemptTimeoutMs,
   mapGeminiProviderError,
   shouldFallbackToNextModel,
+  waitBrieflyBeforeFallback,
   type GeminiGenerateContentClient,
 } from "@/services/server/gemini-errors";
 import type { ApiErrorCode } from "@/types/api";
@@ -46,6 +52,10 @@ EXTRACTION RULES:
 - Do NOT invent, guess, or fabricate names, emails, degrees, dates, companies, skills, or achievements.
 - Represent missing scalar values as null and missing list items as empty arrays [].
 - If a resume is multi-page, read all pages carefully before producing the JSON response.
+- Preserve sections (education, workExperience, projects) in reverse-chronological order exactly as listed without merging separate roles or dropping entries.
+- NEVER treat college degree durations, coursework, or academic/personal projects in the Projects section as workExperience or professional years.
+- Extract verbatim startDate, endDate, duration, company, and jobTitle for each employment/internship entry; keep internships clearly labeled with their exact role title (e.g., "Java Developer Intern").
+- When an end date says "Present", "Current", or "Ongoing", compute durations using the explicit REFERENCE_DATE provided in the prompt.
 - Distinguish explicit facts from ambiguity: record any unclear/conflicting dates or details in diagnostics.ambiguousFields and missing standard details in diagnostics.missingFields.
 - If the PDF appears to be a low-quality scan or image-only document without readable text, set diagnostics.isLikelyScannedOrUnreadable to true, diagnostics.confidence to "LOW", and explain the limitation in diagnostics.warnings without fabricating data.`;
 
@@ -241,6 +251,12 @@ const GEMINI_RESPONSE_SCHEMA: Schema = {
   required: ["extracted", "diagnostics"],
 };
 
+function formatReferenceMonth(date: Date): string {
+  const year = date.getUTCFullYear();
+  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
+  return `${year}-${month}`;
+}
+
 /**
  * Executes structured PDF extraction across an ordered model list,
  * falling back on transient 503/429/timeout availability errors while failing fast on auth errors.
@@ -249,14 +265,27 @@ export async function analyzeResumeWithClient(
   pdfBytes: Uint8Array,
   client: GeminiGenerateContentClient,
   models: string[],
-  attemptTimeoutMs = GEMINI_ATTEMPT_TIMEOUT_MS
+  attemptTimeoutMs = GEMINI_ANALYSIS_ATTEMPT_TIMEOUT_MS,
+  totalBudgetMs = GEMINI_ANALYSIS_TOTAL_BUDGET_MS,
+  referenceDate = new Date()
 ): Promise<ResumeAnalysisServerResult> {
   const base64Pdf = Buffer.from(pdfBytes).toString("base64");
+  const deadlineMs = Date.now() + totalBudgetMs;
+  const referenceMonth = formatReferenceMonth(referenceDate);
   let lastError: unknown = null;
 
-  for (const model of models) {
+  for (let i = 0; i < models.length; i += 1) {
+    const model = models[i]!;
+    const boundedTimeoutMs = computeBoundedAttemptTimeoutMs(
+      attemptTimeoutMs,
+      deadlineMs
+    );
+    if (boundedTimeoutMs === null) {
+      break;
+    }
+
     const controller = new AbortController();
-    const timeoutHandle = setTimeout(() => controller.abort(), attemptTimeoutMs);
+    const timeoutHandle = setTimeout(() => controller.abort(), boundedTimeoutMs);
 
     try {
       const response = await client.models.generateContent({
@@ -272,7 +301,7 @@ export async function analyzeResumeWithClient(
                 },
               },
               {
-                text: "Extract all factual candidate details from the attached PDF resume into the required JSON schema. Do not invent missing information.",
+                text: `REFERENCE_DATE: ${referenceMonth}\nExtract all factual candidate details from the attached PDF resume into the required JSON schema deterministically and verbatim. Do not invent missing information or treat education/projects as work experience.`,
               },
             ],
           },
@@ -281,7 +310,8 @@ export async function analyzeResumeWithClient(
           systemInstruction: RESUME_SYSTEM_INSTRUCTION,
           responseMimeType: "application/json",
           responseSchema: GEMINI_RESPONSE_SCHEMA,
-          temperature: 0.1,
+          temperature: 0,
+          seed: 42,
           abortSignal: controller.signal,
         },
       });
@@ -309,9 +339,14 @@ export async function analyzeResumeWithClient(
         };
       }
 
+      const normalizedAnalysis = normalizeExtractedCandidateExperience(
+        validated.data.analysis,
+        referenceDate
+      );
+
       return {
         ok: true,
-        analysis: validated.data.analysis,
+        analysis: normalizedAnalysis,
         meta: {
           model,
           analyzedAt: new Date().toISOString(),
@@ -322,6 +357,9 @@ export async function analyzeResumeWithClient(
       lastError = error;
       if (!shouldFallbackToNextModel(error)) {
         return mapGeminiProviderError(error, "Resume analysis");
+      }
+      if (i + 1 < models.length) {
+        await waitBrieflyBeforeFallback(deadlineMs);
       }
     } finally {
       clearTimeout(timeoutHandle);

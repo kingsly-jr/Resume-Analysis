@@ -9,6 +9,7 @@ export type ApiErrorCode =
   | "AI_PROVIDER_ERROR"
   | "AI_INVALID_RESPONSE"
   | "TIMEOUT"
+  | "SESSION_EXPIRED"
   | "INTERNAL_ERROR";
 
 export interface AnalyzeResumeSuccessResponse {

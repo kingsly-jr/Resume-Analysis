@@ -191,4 +191,24 @@ describe("Gemini Female TTS Service & /api/interview/tts", () => {
     const wavBytes = new Uint8Array(await wavRes.arrayBuffer());
     expect(wavBytes.byteLength).toBe(48);
   });
+
+  test("createGeminiTtsClient configures v1beta apiVersion for speechConfig", async () => {
+    const prevKey = process.env.GEMINI_API_KEY;
+    process.env.GEMINI_API_KEY = "unit-test-fake-key-value";
+    try {
+      const { createGeminiTtsClient } = await import(
+        "@/services/server/gemini-client"
+      );
+      const ttsClient = createGeminiTtsClient() as unknown as {
+        apiClient?: { getApiVersion?: () => string };
+      };
+      expect(ttsClient.apiClient?.getApiVersion?.()).toBe("v1beta");
+    } finally {
+      if (prevKey === undefined) {
+        delete process.env.GEMINI_API_KEY;
+      } else {
+        process.env.GEMINI_API_KEY = prevKey;
+      }
+    }
+  });
 });

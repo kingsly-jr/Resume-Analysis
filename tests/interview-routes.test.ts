@@ -199,6 +199,12 @@ describe("Interview Route Handlers & Stateless HMAC Token Security", () => {
       }
     );
     expect(expiredRes.status).toBe(410);
+    const expiredJson = (await expiredRes.json()) as InterviewTurnResponse;
+    expect(expiredJson.ok).toBe(false);
+    if (!expiredJson.ok) {
+      expect(expiredJson.error.code).toBe("SESSION_EXPIRED");
+      expect(expiredJson.error.retryable).toBe(false);
+    }
 
     // 5. Report endpoint still accepts completed signed token after duration expiry
     const reportRes = await processInterviewReportRequest(

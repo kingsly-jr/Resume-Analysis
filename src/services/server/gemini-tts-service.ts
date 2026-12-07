@@ -1,13 +1,18 @@
 import "server-only";
 
-import { GEMINI_ATTEMPT_TIMEOUT_MS } from "@/lib/config/ai";
 import {
-  createGeminiClient,
+  GEMINI_TTS_ATTEMPT_TIMEOUT_MS,
+  GEMINI_TTS_TOTAL_BUDGET_MS,
+} from "@/lib/config/ai";
+import {
+  createGeminiTtsClient,
   getCandidateGeminiTtsModels,
 } from "@/services/server/gemini-client";
 import {
+  computeBoundedAttemptTimeoutMs,
   mapGeminiProviderError,
   shouldFallbackToNextModel,
+  waitBrieflyBeforeFallback,
   type GeminiFailureResult,
   type GeminiGenerateContentClient,
 } from "@/services/server/gemini-errors";
@@ -81,14 +86,25 @@ export async function synthesizeInterviewSpeechWithClient(
   },
   client: GeminiGenerateContentClient,
   models: string[],
-  attemptTimeoutMs = GEMINI_ATTEMPT_TIMEOUT_MS
+  attemptTimeoutMs = GEMINI_TTS_ATTEMPT_TIMEOUT_MS,
+  totalBudgetMs = GEMINI_TTS_TOTAL_BUDGET_MS
 ): Promise<InterviewTtsServerResult> {
   const voiceName: GeminiFemaleVoice = params.voiceName ?? "Kore";
+  const deadlineMs = Date.now() + totalBudgetMs;
   let lastError: unknown = null;
 
-  for (const model of models) {
+  for (let i = 0; i < models.length; i += 1) {
+    const model = models[i]!;
+    const boundedTimeoutMs = computeBoundedAttemptTimeoutMs(
+      attemptTimeoutMs,
+      deadlineMs
+    );
+    if (boundedTimeoutMs === null) {
+      break;
+    }
+
     const controller = new AbortController();
-    const timeoutHandle = setTimeout(() => controller.abort(), attemptTimeoutMs);
+    const timeoutHandle = setTimeout(() => controller.abort(), boundedTimeoutMs);
 
     try {
       const response = await client.models.generateContent({
@@ -156,6 +172,9 @@ export async function synthesizeInterviewSpeechWithClient(
       if (!shouldFallbackToNextModel(error)) {
         return mapGeminiProviderError(error, "Voice synthesis");
       }
+      if (i + 1 < models.length) {
+        await waitBrieflyBeforeFallback(deadlineMs);
+      }
     } finally {
       clearTimeout(timeoutHandle);
     }
@@ -169,7 +188,7 @@ export async function synthesizeInterviewSpeech(params: {
   voiceName?: GeminiFemaleVoice;
 }): Promise<InterviewTtsServerResult> {
   try {
-    const ai = createGeminiClient();
+    const ai = createGeminiTtsClient();
     const models = getCandidateGeminiTtsModels();
     return await synthesizeInterviewSpeechWithClient(params, ai, models);
   } catch (error) {

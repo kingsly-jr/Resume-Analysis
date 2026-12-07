@@ -8,7 +8,6 @@ import {
   type SectionSource,
 } from "@/lib/candidate/merge-profile";
 import { formatFileSize } from "@/lib/validation/pdf";
-import { StatusBadge } from "@/components/dashboard/StatusBadge";
 import type { CandidateSessionRecord } from "@/types/candidate";
 
 interface CandidateProfileViewProps {
@@ -114,11 +113,24 @@ export function CandidateProfileView({
     <div className="space-y-5">
       {/* 1. Personal Information */}
       <section className={cardClass}>
-        <div className={cardHeaderClass}>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-neutral-800 pb-2.5">
           <h2 className="text-sm font-semibold text-white">
             1. Personal Information
           </h2>
-          <SourceTag source={sectionSources.personalInfo} />
+          <div className="flex items-center gap-3">
+            {hasRecruiterEdits && candidate.aiAnalysis ? (
+              <button
+                type="button"
+                onClick={() => setShowOriginalAi((prev) => !prev)}
+                className="text-xs font-medium text-neutral-300 underline hover:text-white"
+              >
+                {showOriginalAi
+                  ? "Hide Original AI Values"
+                  : "Compare with Original AI Extraction"}
+              </button>
+            ) : null}
+            <SourceTag source={sectionSources.personalInfo} />
+          </div>
         </div>
 
         <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -448,7 +460,7 @@ export function CandidateProfileView({
           </button>
         </div>
 
-        <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <dt className="text-xs font-medium text-neutral-400">File Name</dt>
             <dd className="mt-0.5 break-all text-sm text-white">
@@ -461,134 +473,36 @@ export function CandidateProfileView({
               {formatFileSize(candidate.resumeMeta.fileSize)}
             </dd>
           </div>
-          <div>
-            <dt className="text-xs font-medium text-neutral-400">
-              Session Storage
-            </dt>
-            <dd className="mt-0.5 text-sm text-white">
-              In-memory File ({candidate.resumeMeta.mimeType})
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium text-neutral-400">
-              SHA-256 Digest
-            </dt>
-            <dd className="mt-0.5 font-mono text-xs text-neutral-300">
-              {candidate.resumeMeta.sha256.slice(0, 16)}...
-            </dd>
-          </div>
         </dl>
       </section>
 
-      {/* 9. AI Analysis Information */}
-      <section className={cardClass}>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-neutral-800 pb-2.5">
-          <div className="flex items-center gap-2.5">
-            <h2 className="text-sm font-semibold text-white">
-              9. AI Analysis Information
-            </h2>
-            <StatusBadge status={candidate.analysisStatus} />
-          </div>
-
-          {hasRecruiterEdits && candidate.aiAnalysis ? (
-            <button
-              type="button"
-              onClick={() => setShowOriginalAi((prev) => !prev)}
-              className="text-xs font-medium text-neutral-300 underline hover:text-white"
-            >
-              {showOriginalAi
-                ? "Hide Original AI Values"
-                : "Compare with Original AI Extraction"}
-            </button>
-          ) : null}
+      {candidate.analysisStatus === "FAILED" && candidate.analysisError ? (
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-lg border border-red-900 bg-red-950/60 px-4 py-3 text-xs text-red-200"
+        >
+          <AlertCircle
+            className="mt-0.5 h-4 w-4 shrink-0"
+            aria-hidden="true"
+          />
+          <span>
+            <strong>{candidate.analysisError.code}:</strong>{" "}
+            {candidate.analysisError.message}
+          </span>
         </div>
+      ) : null}
 
-        {candidate.analysisStatus === "FAILED" && candidate.analysisError ? (
-          <div
-            role="alert"
-            className="mb-3 flex items-start gap-2 rounded border border-red-900 bg-red-950/60 px-3 py-2 text-xs text-red-200"
-          >
-            <AlertCircle
-              className="mt-0.5 h-3.5 w-3.5 shrink-0"
-              aria-hidden="true"
-            />
-            <span>
-              <strong>{candidate.analysisError.code}:</strong>{" "}
-              {candidate.analysisError.message}
-            </span>
-          </div>
-        ) : null}
-
-        {candidate.aiAnalysisMeta ? (
-          <div className="space-y-3 text-xs text-neutral-300">
-            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <div>
-                <dt className="font-medium text-neutral-400">Model</dt>
-                <dd className="mt-0.5 text-white">
-                  {candidate.aiAnalysisMeta.model}
-                </dd>
-              </div>
-              <div>
-                <dt className="font-medium text-neutral-400">Analyzed At</dt>
-                <dd className="mt-0.5 text-white">
-                  {new Date(
-                    candidate.aiAnalysisMeta.analyzedAt
-                  ).toLocaleString()}
-                </dd>
-              </div>
-              <div>
-                <dt className="font-medium text-neutral-400">Confidence</dt>
-                <dd className="mt-0.5 text-white">
-                  {candidate.aiAnalysisMeta.confidence}
-                </dd>
-              </div>
-              <div>
-                <dt className="font-medium text-neutral-400">
-                  Recruiter Corrections
-                </dt>
-                <dd className="mt-0.5 text-white">
-                  {hasRecruiterEdits
-                    ? `${candidate.correctedFields.length} section/field(s) modified`
-                    : "None"}
-                </dd>
-              </div>
-            </dl>
-
-            {candidate.aiAnalysisMeta.warnings.length > 0 ? (
-              <div className="rounded border border-amber-900 bg-amber-950/50 px-3 py-2 text-amber-200">
-                <p className="font-medium">Extraction Warnings</p>
-                <ul className="mt-1 list-disc pl-4">
-                  {candidate.aiAnalysisMeta.warnings.map((w, i) => (
-                    <li key={i}>{w}</li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-
-            {candidate.aiAnalysisMeta.missingFields.length > 0 ? (
-              <p>
-                <span className="font-medium text-white">
-                  Missing in Resume:
-                </span>{" "}
-                {candidate.aiAnalysisMeta.missingFields.join(", ")}
-              </p>
-            ) : null}
-
-            {candidate.aiAnalysisMeta.ambiguousFields.length > 0 ? (
-              <p>
-                <span className="font-medium text-white">
-                  Ambiguous Details:
-                </span>{" "}
-                {candidate.aiAnalysisMeta.ambiguousFields.join(", ")}
-              </p>
-            ) : null}
-          </div>
-        ) : (
-          <p className="text-sm text-neutral-400">
-            No AI extraction has completed for this candidate yet.
-          </p>
-        )}
-      </section>
+      {candidate.aiAnalysisMeta &&
+      candidate.aiAnalysisMeta.warnings.length > 0 ? (
+        <div className="rounded-lg border border-amber-900 bg-amber-950/50 px-4 py-3 text-xs text-amber-200">
+          <p className="font-medium">Extraction Warnings</p>
+          <ul className="mt-1 list-disc pl-4">
+            {candidate.aiAnalysisMeta.warnings.map((w, i) => (
+              <li key={i}>{w}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </div>
   );
 }

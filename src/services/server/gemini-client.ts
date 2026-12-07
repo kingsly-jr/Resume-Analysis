@@ -53,3 +53,14 @@ export function createGeminiClient(): GoogleGenAI {
   const apiKey = getGeminiApiKey();
   return new GoogleGenAI({ apiKey });
 }
+
+/**
+ * Gemini TTS (`speechConfig` / `prebuiltVoiceConfig`) requires the `v1beta` endpoint.
+ */
+export function createGeminiTtsClient(): GoogleGenAI {
+  const apiKey = getGeminiApiKey();
+  return new GoogleGenAI({
+    apiKey,
+    httpOptions: { apiVersion: "v1beta" },
+  });
+}

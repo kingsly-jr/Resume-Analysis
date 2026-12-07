@@ -222,7 +222,7 @@ export async function processInterviewTurnRequest(
     if (verification.reason === "EXPIRED") {
       return jsonError(
         410,
-        "TIMEOUT",
+        "SESSION_EXPIRED",
         "The configured interview duration has expired. You can now view your performance report.",
         false
       );

@@ -1,7 +1,12 @@
 import "server-only";
 
 import { Type, type Schema } from "@google/genai";
-import { GEMINI_ATTEMPT_TIMEOUT_MS } from "@/lib/config/ai";
+import {
+  GEMINI_ANALYSIS_ATTEMPT_TIMEOUT_MS,
+  GEMINI_ANALYSIS_TOTAL_BUDGET_MS,
+  GEMINI_INTERACTIVE_ATTEMPT_TIMEOUT_MS,
+  GEMINI_INTERACTIVE_TOTAL_BUDGET_MS,
+} from "@/lib/config/ai";
 import {
   parseGeminiInterviewReportResponse,
   parseGeminiOpeningResponse,
@@ -12,8 +17,10 @@ import {
   getCandidateGeminiModels,
 } from "@/services/server/gemini-client";
 import {
+  computeBoundedAttemptTimeoutMs,
   mapGeminiProviderError,
   shouldFallbackToNextModel,
+  waitBrieflyBeforeFallback,
   type GeminiFailureResult,
   type GeminiGenerateContentClient,
 } from "@/services/server/gemini-errors";
@@ -253,13 +260,24 @@ async function runWithModelFallback<T>(
     signal: AbortSignal
   ) => Parameters<GeminiGenerateContentClient["models"]["generateContent"]>[0],
   parseText: (text: string, model: string) => { ok: true; value: T } | { ok: false },
-  attemptTimeoutMs = GEMINI_ATTEMPT_TIMEOUT_MS
+  attemptTimeoutMs: number,
+  totalBudgetMs: number
 ): Promise<T | GeminiFailureResult> {
+  const deadlineMs = Date.now() + totalBudgetMs;
   let lastError: unknown = null;
 
-  for (const model of models) {
+  for (let i = 0; i < models.length; i += 1) {
+    const model = models[i]!;
+    const boundedTimeoutMs = computeBoundedAttemptTimeoutMs(
+      attemptTimeoutMs,
+      deadlineMs
+    );
+    if (boundedTimeoutMs === null) {
+      break;
+    }
+
     const controller = new AbortController();
-    const timeoutHandle = setTimeout(() => controller.abort(), attemptTimeoutMs);
+    const timeoutHandle = setTimeout(() => controller.abort(), boundedTimeoutMs);
 
     try {
       const response = await client.models.generateContent(
@@ -293,6 +311,9 @@ async function runWithModelFallback<T>(
       if (!shouldFallbackToNextModel(error)) {
         return mapGeminiProviderError(error, contextLabel);
       }
+      if (i + 1 < models.length) {
+        await waitBrieflyBeforeFallback(deadlineMs);
+      }
     } finally {
       clearTimeout(timeoutHandle);
     }
@@ -308,7 +329,8 @@ export async function generateOpeningInterviewQuestionWithClient(
   },
   client: GeminiGenerateContentClient,
   models: string[],
-  attemptTimeoutMs = GEMINI_ATTEMPT_TIMEOUT_MS
+  attemptTimeoutMs = GEMINI_INTERACTIVE_ATTEMPT_TIMEOUT_MS,
+  totalBudgetMs = GEMINI_INTERACTIVE_TOTAL_BUDGET_MS
 ): Promise<OpeningQuestionServerResult> {
   const prompt = [
     `CONFIG: Role="${params.config.role}", SelectedTechnologies=${JSON.stringify(params.config.selectedTechnologies)}, Difficulty=${params.config.difficulty}, DurationMinutes=${params.config.durationMinutes}`,
@@ -342,7 +364,8 @@ export async function generateOpeningInterviewQuestionWithClient(
         },
       };
     },
-    attemptTimeoutMs
+    attemptTimeoutMs,
+    totalBudgetMs
   );
 }
 
@@ -357,7 +380,8 @@ export async function evaluateAndAdvanceInterviewTurnWithClient(
   },
   client: GeminiGenerateContentClient,
   models: string[],
-  attemptTimeoutMs = GEMINI_ATTEMPT_TIMEOUT_MS
+  attemptTimeoutMs = GEMINI_INTERACTIVE_ATTEMPT_TIMEOUT_MS,
+  totalBudgetMs = GEMINI_INTERACTIVE_TOTAL_BUDGET_MS
 ): Promise<InterviewTurnAdvanceServerResult> {
   const askedCount = params.messages.filter((m) => m.speaker === "AI").length;
   const prompt = [
@@ -397,7 +421,8 @@ export async function evaluateAndAdvanceInterviewTurnWithClient(
         },
       };
     },
-    attemptTimeoutMs
+    attemptTimeoutMs,
+    totalBudgetMs
   );
 }
 
@@ -411,7 +436,8 @@ export async function generateDetailedInterviewReportWithClient(
   },
   client: GeminiGenerateContentClient,
   models: string[],
-  attemptTimeoutMs = GEMINI_ATTEMPT_TIMEOUT_MS
+  attemptTimeoutMs = GEMINI_ANALYSIS_ATTEMPT_TIMEOUT_MS,
+  totalBudgetMs = GEMINI_ANALYSIS_TOTAL_BUDGET_MS
 ): Promise<InterviewReportServerResult> {
   const prompt = [
     `CONFIG: Role="${params.config.role}", SelectedTechnologies=${JSON.stringify(params.config.selectedTechnologies)}, Difficulty=${params.config.difficulty}, ConfiguredDurationMinutes=${params.config.durationMinutes}, ElapsedSeconds=${params.elapsedSeconds}`,
@@ -451,7 +477,8 @@ export async function generateDetailedInterviewReportWithClient(
         },
       };
     },
-    attemptTimeoutMs
+    attemptTimeoutMs,
+    totalBudgetMs
   );
 }
 

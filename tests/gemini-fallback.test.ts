@@ -168,4 +168,42 @@ describe("Gemini model fallback and error mapping", () => {
       expect(result.retryable).toBe(true);
     }
   });
+
+  test("enforces total deadline budget and stops fallback chain when budget expires", async () => {
+    const { GEMINI_FALLBACK_MODELS } = await import("@/lib/config/ai");
+    const { analyzeResumeWithClient } = await import(
+      "@/services/server/gemini-resume-analyzer"
+    );
+
+    expect(GEMINI_FALLBACK_MODELS).not.toContain("gemini-3.5-flash");
+
+    const tried: string[] = [];
+    const client = {
+      models: {
+        generateContent: async ({ model }: { model: string }) => {
+          tried.push(model);
+          await new Promise((resolve) => setTimeout(resolve, 60));
+          const abortErr = new Error("Aborted");
+          abortErr.name = "AbortError";
+          throw abortErr;
+        },
+      },
+    };
+
+    const result = await analyzeResumeWithClient(
+      samplePdfBytes,
+      client,
+      ["model-a", "model-b", "model-c"],
+      40,
+      50
+    );
+
+    expect(tried).toEqual(["model-a"]);
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.status).toBe(504);
+      expect(result.code).toBe("TIMEOUT");
+      expect(result.retryable).toBe(true);
+    }
+  });
 });
