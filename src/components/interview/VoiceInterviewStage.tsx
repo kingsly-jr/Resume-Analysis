@@ -19,6 +19,7 @@ import { CircularBars } from "@/components/ui/CircularBars";
 import { MagneticLiquidButton } from "@/components/ui/MagneticLiquidButton";
 import { useInterviewSession } from "@/context/InterviewSessionContext";
 import {
+  fetchInterviewSpeechAudio,
   requestInterviewTurn,
   startInterviewSession,
 } from "@/services/client/interview-client";
@@ -126,13 +127,34 @@ export function VoiceInterviewStage({
   const meterFrameRef = useRef<number | null>(null);
   const activeSubmissionIdRef = useRef<string | null>(null);
   const noticeTimerRef = useRef<number | null>(null);
+  const audioElementRef = useRef<HTMLAudioElement | null>(null);
+  const audioObjectUrlRef = useRef<string | null>(null);
+  const audioCacheRef = useRef<Map<string, Blob>>(new Map());
+  const speechRequestSeqRef = useRef(0);
+
+  const selectedVoice = config.voiceName ?? "Kore";
+
+  const revokeActiveAudioUrl = useCallback(() => {
+    if (audioElementRef.current) {
+      audioElementRef.current.pause();
+      audioElementRef.current.onended = null;
+      audioElementRef.current.onerror = null;
+      audioElementRef.current = null;
+    }
+    if (audioObjectUrlRef.current) {
+      URL.revokeObjectURL(audioObjectUrlRef.current);
+      audioObjectUrlRef.current = null;
+    }
+  }, []);
 
   const stopSpeechOutput = useCallback(() => {
+    speechRequestSeqRef.current += 1;
+    revokeActiveAudioUrl();
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
     setIsAiSpeaking(false);
-  }, []);
+  }, [revokeActiveAudioUrl]);
 
   const stopMicrophone = useCallback(() => {
     if (meterFrameRef.current !== null) {
@@ -164,26 +186,106 @@ export function VoiceInterviewStage({
     setIsListening(false);
   }, []);
 
+  const speakWithFemaleBrowserFallback = useCallback((text: string) => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      return;
+    }
+
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    const voices = window.speechSynthesis.getVoices();
+    const femaleMatch = voices.find((v) =>
+      /female|aria|jenny|zira|samantha|victoria|karen|moira|tessa|hazel|susan|libby|sonia/i.test(
+        v.name
+      )
+    );
+    if (femaleMatch) {
+      utterance.voice = femaleMatch;
+    }
+    utterance.rate = 1;
+    utterance.pitch = 1.05;
+    utterance.onstart = () => setIsAiSpeaking(true);
+    utterance.onend = () => setIsAiSpeaking(false);
+    utterance.onerror = () => setIsAiSpeaking(false);
+    window.speechSynthesis.speak(utterance);
+  }, []);
+
   const speakText = useCallback(
-    (text: string) => {
-      if (
-        isVoiceMuted ||
-        typeof window === "undefined" ||
-        !("speechSynthesis" in window)
-      ) {
+    async (
+      text: string,
+      options?: { messageId?: string; tokenOverride?: string }
+    ) => {
+      if (isVoiceMuted || typeof window === "undefined") {
         return;
       }
 
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.rate = 1;
-      utterance.pitch = 1;
-      utterance.onstart = () => setIsAiSpeaking(true);
-      utterance.onend = () => setIsAiSpeaking(false);
-      utterance.onerror = () => setIsAiSpeaking(false);
-      window.speechSynthesis.speak(utterance);
+      stopSpeechOutput();
+      const requestSeq = speechRequestSeqRef.current;
+      const token = options?.tokenOverride ?? session.interviewToken;
+
+      let audioBlob: Blob | null =
+        options?.messageId
+          ? audioCacheRef.current.get(options.messageId) ?? null
+          : null;
+
+      if (!audioBlob && token) {
+        const ttsResult = await fetchInterviewSpeechAudio({
+          interviewToken: token,
+          text,
+          voiceName: selectedVoice,
+        });
+
+        if (requestSeq !== speechRequestSeqRef.current) {
+          return;
+        }
+
+        if (ttsResult.ok) {
+          audioBlob = ttsResult.audioBlob;
+          if (options?.messageId) {
+            audioCacheRef.current.set(options.messageId, audioBlob);
+          }
+        }
+      }
+
+      if (requestSeq !== speechRequestSeqRef.current) {
+        return;
+      }
+
+      if (!audioBlob) {
+        speakWithFemaleBrowserFallback(text);
+        return;
+      }
+
+      const objectUrl = URL.createObjectURL(audioBlob);
+      const audio = new Audio(objectUrl);
+      audioObjectUrlRef.current = objectUrl;
+      audioElementRef.current = audio;
+
+      audio.onended = () => {
+        revokeActiveAudioUrl();
+        setIsAiSpeaking(false);
+      };
+      audio.onerror = () => {
+        revokeActiveAudioUrl();
+        setIsAiSpeaking(false);
+      };
+
+      setIsAiSpeaking(true);
+      try {
+        await audio.play();
+      } catch {
+        revokeActiveAudioUrl();
+        setIsAiSpeaking(false);
+      }
     },
-    [isVoiceMuted]
+    [
+      isVoiceMuted,
+      revokeActiveAudioUrl,
+      selectedVoice,
+      session.interviewToken,
+      speakWithFemaleBrowserFallback,
+      stopSpeechOutput,
+    ]
   );
 
   const triggerNextQuestionReadyBanner = useCallback(() => {
@@ -197,12 +299,14 @@ export function VoiceInterviewStage({
   }, []);
 
   useEffect(() => {
+    const cache = audioCacheRef.current;
     return () => {
       if (noticeTimerRef.current !== null) {
         window.clearTimeout(noticeTimerRef.current);
       }
       stopMicrophone();
       stopSpeechOutput();
+      cache.clear();
     };
   }, [stopMicrophone, stopSpeechOutput]);
 
@@ -264,13 +368,14 @@ export function VoiceInterviewStage({
       return;
     }
 
+    const openingId = crypto.randomUUID();
     beginActiveSession(candidateId, {
       sessionId: response.sessionId,
       interviewToken: response.interviewToken,
       startedAtMs: response.startedAtMs,
       expiresAtMs: response.expiresAtMs,
       openingMessage: {
-        id: crypto.randomUUID(),
+        id: openingId,
         speaker: "AI",
         text: response.reply,
         questionNumber: response.questionNumber,
@@ -285,7 +390,10 @@ export function VoiceInterviewStage({
       Math.max(0, Math.ceil((response.expiresAtMs - Date.now()) / 1000))
     );
     triggerNextQuestionReadyBanner();
-    speakText(response.reply);
+    void speakText(response.reply, {
+      messageId: openingId,
+      tokenOverride: response.interviewToken,
+    });
   };
 
   const startMicrophone = async () => {
@@ -448,10 +556,11 @@ export function VoiceInterviewStage({
       return;
     }
 
+    const aiMessageId = crypto.randomUUID();
     applyAiTurnUpdate(candidateId, {
       interviewToken: response.interviewToken,
       aiMessage: {
-        id: crypto.randomUUID(),
+        id: aiMessageId,
         speaker: "AI",
         text: response.reply,
         questionNumber: response.questionNumber,
@@ -468,7 +577,10 @@ export function VoiceInterviewStage({
       stopSpeechOutput();
     } else {
       triggerNextQuestionReadyBanner();
-      speakText(response.reply);
+      void speakText(response.reply, {
+        messageId: aiMessageId,
+        tokenOverride: response.interviewToken,
+      });
     }
   };
 
@@ -511,7 +623,9 @@ export function VoiceInterviewStage({
               Are you ready to start your interview, {candidateName}?
             </h1>
             <p className="text-sm leading-relaxed text-neutral-300">
-              Your interviewer Alex will welcome you and begin a structured{" "}
+              Your interviewer Maya (Gemini voice:{" "}
+              <strong className="text-white">{selectedVoice}</strong>) will
+              welcome you and begin a structured{" "}
               <strong className="text-white">{config.durationMinutes}-minute</strong>{" "}
               session tailored to your resume, projects, and selected focus
               areas. The countdown timer only starts once you click ready below.
@@ -667,7 +781,11 @@ export function VoiceInterviewStage({
             {latestAiMessage && !isVoiceMuted ? (
               <button
                 type="button"
-                onClick={() => speakText(latestAiMessage.text)}
+                onClick={() =>
+                  void speakText(latestAiMessage.text, {
+                    messageId: latestAiMessage.id,
+                  })
+                }
                 className="inline-flex items-center gap-1.5 rounded-full border border-neutral-700 bg-black px-3 py-1.5 text-xs font-medium text-neutral-200 hover:border-neutral-500 hover:text-white"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -754,7 +872,7 @@ export function VoiceInterviewStage({
               </span>
               <div>
                 <p className="text-xs font-semibold text-white">
-                  Alex — Technical Interviewer
+                  Maya — Technical Interviewer ({selectedVoice})
                 </p>
                 <p className="text-[11px] text-neutral-400">
                   Question {Math.max(1, session.currentQuestionNumber)}
@@ -794,7 +912,7 @@ export function VoiceInterviewStage({
               >
                 <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
                   {message.speaker === "AI"
-                    ? `Alex (Q${message.questionNumber ?? ""})`
+                    ? `Maya (Q${message.questionNumber ?? ""})`
                     : candidateName}
                 </p>
                 <p>{message.text}</p>

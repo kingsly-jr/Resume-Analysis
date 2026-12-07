@@ -8,7 +8,7 @@ Related documents: [AGENTS.md](../AGENTS.md) | [PROJECT_OVERVIEW.md](./PROJECT_O
 
 This project is a **stateless, database-free Next.js App Router full-stack application** written in TypeScript:
 - **Client Layer (Browser):** React Client Components, browser File API, client PDF validation, and **React in-memory state (`useState`)** via `CandidateSessionContext`.
-- **Server-Side API Boundary:** Stateless Next.js Route Handlers (`src/app/api/resumes/analyze/route.ts`, `src/app/api/interview/start/route.ts`, `src/app/api/interview/turn/route.ts`, `src/app/api/interview/report/route.ts`) and server-only Gemini services (`src/services/server/`), paired with stateless HMAC-SHA256 session token validation (`src/lib/server/interview-session-token.ts`).
+- **Server-Side API Boundary:** Stateless Next.js Route Handlers (`src/app/api/resumes/analyze/route.ts`, `src/app/api/interview/start/route.ts`, `src/app/api/interview/turn/route.ts`, `src/app/api/interview/tts/route.ts`, `src/app/api/interview/report/route.ts`) and server-only Gemini services (`src/services/server/`), paired with stateless HMAC-SHA256 session token validation (`src/lib/server/interview-session-token.ts`).
 
 > **Explicit Architectural Boundary:** The Next.js Route Handler is a **secure stateless API boundary** for communicating with Google Gemini and protecting `GEMINI_API_KEY`. It is **not** a separate backend application, and the application uses **zero databases, zero IndexedDB, zero `localStorage`/`sessionStorage`, and zero persistent storage**.
 

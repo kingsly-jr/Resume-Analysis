@@ -3,6 +3,7 @@ import type {
   InterviewReportResponse,
   InterviewStartApiPayload,
   InterviewStartResponse,
+  InterviewTtsApiPayload,
   InterviewTurnApiPayload,
   InterviewTurnResponse,
 } from "@/types/interview";
@@ -82,4 +83,33 @@ export async function requestInterviewReport(
     payload,
     "Network error while generating your performance report. Check your connection and retry."
   );
+}
+
+export async function fetchInterviewSpeechAudio(
+  payload: InterviewTtsApiPayload
+): Promise<{ ok: true; audioBlob: Blob } | { ok: false; message: string }> {
+  try {
+    const response = await fetch("/api/interview/tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      cache: "no-store",
+    });
+
+    if (!response.ok) {
+      return {
+        ok: false,
+        message: "Unable to synthesize Gemini voice right now.",
+      };
+    }
+
+    const audioBlob = await response.blob();
+    if (audioBlob.size === 0) {
+      return { ok: false, message: "Received empty audio stream." };
+    }
+
+    return { ok: true, audioBlob };
+  } catch {
+    return { ok: false, message: "Network error while loading AI voice." };
+  }
 }

@@ -12,11 +12,23 @@ export interface GeminiFailureResult {
   retryable: boolean;
 }
 
+export interface GeminiInlineAudioCandidate {
+  content?: {
+    parts?: Array<{
+      inlineData?: {
+        data?: string;
+        mimeType?: string;
+      };
+    }>;
+  };
+}
+
 export interface GeminiGenerateContentClient {
   models: {
-    generateContent: (
-      params: GenerateContentParameters
-    ) => Promise<{ text?: string }>;
+    generateContent: (params: GenerateContentParameters) => Promise<{
+      text?: string;
+      candidates?: GeminiInlineAudioCandidate[];
+    }>;
   };
 }
 

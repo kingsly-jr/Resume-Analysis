@@ -17,3 +17,33 @@ export const GEMINI_FALLBACK_MODELS = [
 ] as const;
 
 export const GEMINI_ATTEMPT_TIMEOUT_MS = 35_000;
+
+export const DEFAULT_GEMINI_TTS_MODEL = "gemini-3.8-flash-tts";
+export const GEMINI_TTS_FALLBACK_MODELS = [
+  "gemini-3.8-flash-tts",
+  "gemini-3.8-flash-lite-tts",
+  "gemini-2.5-flash-preview-tts",
+] as const;
+
+export const FEMALE_GEMINI_VOICES = [
+  {
+    id: "Kore",
+    label: "Kore",
+    tone: "Firm, poised & professional (Default)",
+  },
+  {
+    id: "Aoede",
+    label: "Aoede",
+    tone: "Warm & conversational",
+  },
+  {
+    id: "Zephyr",
+    label: "Zephyr",
+    tone: "Bright & articulate",
+  },
+  {
+    id: "Leda",
+    label: "Leda",
+    tone: "Clear & expressive",
+  },
+] as const;

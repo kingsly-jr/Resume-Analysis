@@ -74,6 +74,13 @@ const candidateProfileInputSchema: z.ZodType<ExtractedCandidateData> = z.object(
   }),
 });
 
+export const GeminiFemaleVoiceSchema = z.enum([
+  "Kore",
+  "Aoede",
+  "Zephyr",
+  "Leda",
+]);
+
 export const InterviewConfigSchema: z.ZodType<InterviewConfig> = z.object({
   role: z.string().trim().min(2).max(120),
   selectedTechnologies: z
@@ -87,6 +94,7 @@ export const InterviewConfigSchema: z.ZodType<InterviewConfig> = z.object({
     z.literal(30),
     z.literal(45),
   ]),
+  voiceName: GeminiFemaleVoiceSchema.optional(),
 });
 
 const InterviewHistoryItemSchema = z.object({
@@ -109,6 +117,12 @@ export const InterviewTurnRequestSchema = z.object({
 export const InterviewReportRequestSchema = z.object({
   interviewToken: z.string().trim().min(10).max(20_000),
   messages: z.array(InterviewHistoryItemSchema).min(1).max(60),
+});
+
+export const InterviewTtsRequestSchema = z.object({
+  interviewToken: z.string().trim().min(10).max(20_000),
+  text: z.string().trim().min(1).max(2500),
+  voiceName: GeminiFemaleVoiceSchema.optional().default("Kore"),
 });
 
 const GeminiOpeningOutputSchema = z.object({

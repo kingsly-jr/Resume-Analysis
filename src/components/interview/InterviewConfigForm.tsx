@@ -1,10 +1,19 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
-import { ArrowRight, Briefcase, Clock, Code2, Gauge } from "lucide-react";
+import {
+  ArrowRight,
+  Briefcase,
+  Clock,
+  Code2,
+  Gauge,
+  Volume2,
+} from "lucide-react";
+import { FEMALE_GEMINI_VOICES } from "@/lib/config/ai";
 import { MagneticLiquidButton } from "@/components/ui/MagneticLiquidButton";
 import type { ExtractedCandidateData } from "@/types/candidate";
 import type {
+  GeminiFemaleVoice,
   InterviewConfig,
   InterviewDifficulty,
   InterviewDurationMinutes,
@@ -136,6 +145,9 @@ export function InterviewConfigForm({
   );
   const [durationMinutes, setDurationMinutes] =
     useState<InterviewDurationMinutes>(initialConfig?.durationMinutes ?? 15);
+  const [voiceName, setVoiceName] = useState<GeminiFemaleVoice>(
+    initialConfig?.voiceName ?? "Kore"
+  );
   const [error, setError] = useState<string | null>(null);
 
   const toggleTechnology = (tech: string) => {
@@ -161,6 +173,7 @@ export function InterviewConfigForm({
       selectedTechnologies,
       difficulty,
       durationMinutes,
+      voiceName,
     });
   };
 
@@ -319,6 +332,36 @@ export function InterviewConfigForm({
                 }`}
               >
                 {minutes} min
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="space-y-3">
+        <span className="flex items-center gap-2 text-sm font-medium text-white">
+          <Volume2 className="h-4 w-4 text-neutral-400" aria-hidden="true" />
+          Interviewer Female Gemini Voice
+        </span>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {FEMALE_GEMINI_VOICES.map((voice) => {
+            const active = voiceName === voice.id;
+            return (
+              <button
+                key={voice.id}
+                type="button"
+                onClick={() => setVoiceName(voice.id)}
+                aria-pressed={active}
+                className={`rounded-xl border p-3.5 text-left transition-colors ${
+                  active
+                    ? "border-white bg-black text-white"
+                    : "border-neutral-800 bg-black/40 text-neutral-300 hover:border-neutral-600"
+                }`}
+              >
+                <p className="text-sm font-semibold text-white">
+                  {voice.label}
+                </p>
+                <p className="mt-0.5 text-xs text-neutral-400">{voice.tone}</p>
               </button>
             );
           })}

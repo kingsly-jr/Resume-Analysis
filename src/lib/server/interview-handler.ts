@@ -8,6 +8,7 @@ import {
 import {
   InterviewReportRequestSchema,
   InterviewStartRequestSchema,
+  InterviewTtsRequestSchema,
   InterviewTurnRequestSchema,
 } from "@/lib/validation/interview-schema";
 import type { RateLimitCheckFn } from "@/lib/server/analyze-handler";
@@ -16,9 +17,11 @@ import type {
   InterviewTurnAdvanceServerResult,
   OpeningQuestionServerResult,
 } from "@/services/server/gemini-interview-service";
+import type { InterviewTtsServerResult } from "@/services/server/gemini-tts-service";
 import type { ApiErrorCode } from "@/types/api";
 import type {
   CompactResumeDigest,
+  GeminiFemaleVoice,
   InternalAnswerEvaluation,
   InterviewApiErrorResponse,
   InterviewConfig,
@@ -400,6 +403,100 @@ export async function processInterviewReportRequest(
       500,
       "INTERNAL_ERROR",
       "Unexpected error while generating the performance report.",
+      true
+    );
+  }
+}
+
+export async function processInterviewTtsRequest(
+  request: Request,
+  deps: {
+    checkLimit: RateLimitCheckFn;
+    runTts: (params: {
+      text: string;
+      voiceName?: GeminiFemaleVoice;
+    }) => Promise<InterviewTtsServerResult>;
+    nowMs?: () => number;
+    signingSecret?: string;
+  }
+): Promise<Response> {
+  const limit = deps.checkLimit(request.headers);
+  if (!limit.allowed) {
+    return jsonError(
+      429,
+      "RATE_LIMITED",
+      "Too many voice synthesis requests. Please pause briefly and retry.",
+      true,
+      { "Retry-After": String(limit.retryAfterSeconds) }
+    );
+  }
+
+  const parsedJson = await parseJsonRequest<unknown>(request);
+  if (!parsedJson.ok) {
+    return jsonError(
+      400,
+      "INVALID_REQUEST",
+      "Request body must be valid JSON.",
+      false
+    );
+  }
+
+  const validated = InterviewTtsRequestSchema.safeParse(parsedJson.data);
+  if (!validated.success) {
+    return jsonError(
+      400,
+      "INVALID_REQUEST",
+      "Invalid voice synthesis payload.",
+      false
+    );
+  }
+
+  const nowMs = deps.nowMs ? deps.nowMs() : Date.now();
+  const verification = verifyInterviewToken(validated.data.interviewToken, {
+    nowMs,
+    enforceActiveWindow: false,
+    secretOverride: deps.signingSecret,
+  });
+
+  if (!verification.ok) {
+    return jsonError(
+      401,
+      "INVALID_REQUEST",
+      "Invalid or missing interview session token for voice playback.",
+      false
+    );
+  }
+
+  const voiceName: GeminiFemaleVoice =
+    validated.data.voiceName ?? verification.claims.config.voiceName ?? "Kore";
+
+  try {
+    const result = await deps.runTts({
+      text: validated.data.text,
+      voiceName,
+    });
+
+    if (!result.ok) {
+      return jsonError(
+        result.status,
+        result.code,
+        result.message,
+        result.retryable
+      );
+    }
+
+    return new Response(Buffer.from(result.audioBytes), {
+      status: 200,
+      headers: {
+        ...NO_STORE_HEADERS,
+        "Content-Type": result.contentType,
+      },
+    });
+  } catch {
+    return jsonError(
+      500,
+      "INTERNAL_ERROR",
+      "Unexpected error while synthesizing interview voice.",
       true
     );
   }

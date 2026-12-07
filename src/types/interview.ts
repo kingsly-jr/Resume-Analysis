@@ -5,11 +5,14 @@ export type InterviewDifficulty = "BEGINNER" | "INTERMEDIATE" | "ADVANCED";
 
 export type InterviewDurationMinutes = 5 | 15 | 30 | 45;
 
+export type GeminiFemaleVoice = "Kore" | "Aoede" | "Zephyr" | "Leda";
+
 export interface InterviewConfig {
   role: string;
   selectedTechnologies: string[];
   difficulty: InterviewDifficulty;
   durationMinutes: InterviewDurationMinutes;
+  voiceName?: GeminiFemaleVoice;
 }
 
 export interface InterviewMessage {
@@ -126,6 +129,12 @@ export interface InterviewTurnSuccessResponse {
   shouldConclude: boolean;
   remainingSeconds: number;
   model: string;
+}
+
+export interface InterviewTtsApiPayload {
+  interviewToken: string;
+  text: string;
+  voiceName?: GeminiFemaleVoice;
 }
 
 export interface InterviewReportApiPayload {

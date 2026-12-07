@@ -3,7 +3,9 @@ import "server-only";
 import { GoogleGenAI } from "@google/genai";
 import {
   DEFAULT_GEMINI_MODEL,
+  DEFAULT_GEMINI_TTS_MODEL,
   GEMINI_FALLBACK_MODELS,
+  GEMINI_TTS_FALLBACK_MODELS,
 } from "@/lib/config/ai";
 
 const PLACEHOLDER_API_KEY = "your_gemini_api_key_here";
@@ -35,6 +37,16 @@ export function getConfiguredGeminiModel(): string {
 export function getCandidateGeminiModels(): string[] {
   const preferred = getConfiguredGeminiModel();
   return Array.from(new Set([preferred, ...GEMINI_FALLBACK_MODELS]));
+}
+
+export function getConfiguredGeminiTtsModel(): string {
+  const override = process.env.GEMINI_TTS_MODEL?.trim();
+  return override && override.length > 0 ? override : DEFAULT_GEMINI_TTS_MODEL;
+}
+
+export function getCandidateGeminiTtsModels(): string[] {
+  const preferred = getConfiguredGeminiTtsModel();
+  return Array.from(new Set([preferred, ...GEMINI_TTS_FALLBACK_MODELS]));
 }
 
 export function createGeminiClient(): GoogleGenAI {
