@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { MagneticLiquidButton } from "@/components/ui/MagneticLiquidButton";
 import { WhyUsSection } from "@/components/landing/WhyUsSection";
 import { ResumeCoachSection } from "@/components/landing/ResumeCoachSection";
 import { AiInterviewProcessSection } from "@/components/landing/AiInterviewProcessSection";
@@ -32,20 +32,14 @@ export function HomeLandingView() {
         </p>
 
         <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-          <Link
-            href="/resume-coach"
-            className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-medium text-black transition-colors hover:bg-neutral-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black"
-          >
+          <MagneticLiquidButton href="/resume-coach" variant="primary">
             Resume Coach
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
+          </MagneticLiquidButton>
 
-          <Link
-            href="/ai-interview-process"
-            className="inline-flex items-center rounded-full border border-neutral-700 bg-neutral-950 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:border-neutral-500 hover:bg-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black"
-          >
+          <MagneticLiquidButton href="/ai-interview-process" variant="secondary">
             AI Interview
-          </Link>
+          </MagneticLiquidButton>
         </div>
 
         <p className="text-xs text-neutral-400">

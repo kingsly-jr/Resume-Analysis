@@ -15,6 +15,7 @@ import { CandidateProfileView } from "@/components/candidate/CandidateProfileVie
 import { ResumePreviewModal } from "@/components/candidate/ResumePreviewModal";
 import { StatusBadge } from "@/components/dashboard/StatusBadge";
 import { CircularBars } from "@/components/ui/CircularBars";
+import { MagneticLiquidButton } from "@/components/ui/MagneticLiquidButton";
 import type { ExtractedCandidateData } from "@/types/candidate";
 
 export default function CandidateDetailPage() {
@@ -132,11 +133,13 @@ export default function CandidateDetailPage() {
               {isEditing ? "View Profile" : "Edit Profile"}
             </button>
 
-            <button
+            <MagneticLiquidButton
               type="button"
+              variant="primary"
+              size="sm"
+              className="w-full"
               disabled={isProcessing}
               onClick={() => void runAnalysis(candidate.id, candidate.resumeFile)}
-              className="inline-flex items-center justify-center gap-1.5 rounded bg-white px-3 py-2 text-xs font-medium text-black hover:bg-neutral-200 disabled:opacity-50 sm:py-1.5"
             >
               <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
               {isProcessing
@@ -146,7 +149,7 @@ export default function CandidateDetailPage() {
                   : candidate.analysisStatus === "FAILED"
                     ? "Retry Analysis"
                     : "Analyze Resume"}
-            </button>
+            </MagneticLiquidButton>
 
             {confirmDelete ? (
               <div className="col-span-2 flex items-center gap-1.5 sm:col-span-1">

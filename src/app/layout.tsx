@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { HeaderSlideTabs } from "@/components/navigation/HeaderSlideTabs";
+import { SiteFooter } from "@/components/layout/SiteFooter";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 import { CandidateSessionProvider } from "@/context/CandidateSessionContext";
 import "./globals.css";
 
@@ -69,9 +71,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               <div className="relative flex w-full items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
                 <Link
                   href="/"
-                  className="shrink-0 text-base font-semibold tracking-tight text-white hover:text-neutral-300"
+                  className="inline-flex shrink-0 items-center gap-2.5 text-base font-semibold tracking-tight text-white hover:text-neutral-300"
                 >
-                  Zenyne TalentLens
+                  <BrandLogo className="h-7 w-7 shrink-0" />
+                  <span>Zenyne TalentLens</span>
                 </Link>
                 <HeaderSlideTabs />
               </div>
@@ -81,23 +84,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               {children}
             </main>
 
-            <footer className="mt-auto border-t border-neutral-800 bg-black">
-              <div className="flex w-full flex-col items-start gap-1.5 px-4 py-3.5 text-xs text-neutral-400 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-                <p>© 2026 Zenutils. All rights reserved.</p>
-                <p>
-                  A{" "}
-                  <a
-                    href="https://zenyne.com/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-medium text-white underline underline-offset-2 hover:text-neutral-300"
-                  >
-                    Zenyne Labs
-                  </a>{" "}
-                  product
-                </p>
-              </div>
-            </footer>
+            <SiteFooter />
           </div>
         </CandidateSessionProvider>
       </body>

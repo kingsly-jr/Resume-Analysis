@@ -25,6 +25,7 @@ import {
   validatePdfFile,
   type PdfFileValidationSuccess,
 } from "@/lib/validation/pdf";
+import { MagneticLiquidButton } from "@/components/ui/MagneticLiquidButton";
 import styles from "@/components/upload/resume-dropzone.module.css";
 
 interface StageResult {
@@ -442,22 +443,26 @@ export function ResumeDropzone({
                     </button>
                     {stagedFiles.length === 1 ? (
                       <>
-                        <button
+                        <MagneticLiquidButton
                           type="button"
+                          variant="secondary"
+                          size="sm"
                           onClick={() => handleSubmit("queue", [item])}
                           disabled={busy}
-                          className="rounded border border-neutral-700 bg-neutral-900 px-3 py-2 text-xs font-medium text-white hover:bg-neutral-800 disabled:opacity-50 sm:py-1"
                         >
                           Queue Only
-                        </button>
-                        <button
+                        </MagneticLiquidButton>
+                        <MagneticLiquidButton
                           type="button"
+                          variant="primary"
+                          size="sm"
+                          wrapperClassName="flex-1 sm:flex-initial"
+                          className="w-full"
                           onClick={() => handleSubmit("analyze", [item])}
                           disabled={busy}
-                          className="flex-1 rounded bg-white px-3.5 py-2 text-xs font-medium text-black hover:bg-neutral-200 disabled:opacity-50 sm:flex-initial sm:py-1"
                         >
                           Analyze Resume
-                        </button>
+                        </MagneticLiquidButton>
                       </>
                     ) : null}
                   </div>
@@ -468,22 +473,24 @@ export function ResumeDropzone({
 
           {stagedFiles.length > 1 ? (
             <div className="flex flex-wrap items-center justify-end gap-2">
-              <button
+              <MagneticLiquidButton
                 type="button"
+                variant="secondary"
+                size="sm"
                 onClick={() => handleSubmit("queue")}
                 disabled={busy}
-                className="rounded-md border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-neutral-800 disabled:opacity-50"
               >
                 Queue All ({stagedFiles.length})
-              </button>
-              <button
+              </MagneticLiquidButton>
+              <MagneticLiquidButton
                 type="button"
+                variant="primary"
+                size="sm"
                 onClick={() => handleSubmit("analyze")}
                 disabled={busy}
-                className="rounded-md bg-white px-4 py-1.5 text-xs font-medium text-black hover:bg-neutral-200 disabled:opacity-50"
               >
                 Analyze All ({stagedFiles.length})
-              </button>
+              </MagneticLiquidButton>
             </div>
           ) : null}
         </div>

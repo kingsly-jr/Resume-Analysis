@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { ArrowRight, CheckCircle2, FileSearch, Layers } from "lucide-react";
+import { MagneticLiquidButton } from "@/components/ui/MagneticLiquidButton";
 
 const COACH_PILLARS = [
   {
@@ -75,13 +75,10 @@ export function ResumeCoachSection({
 
       {showCta ? (
         <div className="flex justify-center">
-          <Link
-            href="/resume-coach"
-            className="inline-flex items-center gap-2 rounded-full border border-neutral-700 bg-neutral-950 px-5 py-2 text-sm font-medium text-white transition-colors hover:border-neutral-500 hover:bg-neutral-900"
-          >
+          <MagneticLiquidButton href="/resume-coach" variant="secondary">
             Launch Resume Coach
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
+          </MagneticLiquidButton>
         </div>
       ) : null}
     </section>
